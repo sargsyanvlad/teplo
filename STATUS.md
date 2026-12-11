@@ -1,5 +1,24 @@
 # Teplo: status
 
+## 0.2.1 (December 2026): the wheel's empty answer; what 0.2.0 showed on the car
+**The first run on the car** (0.2.0, Dec 11 2026, the owner's photo of the page; the owner's G05, 2019; requests at
+15:48-15:49; no photo of the Log page yet):
+- The page drew on the car's screen; the car's status of both seats and the wheel read **off**.
+- **The seats:** the seat write (`Climate.operationStratificationSeatHeating`) got no answer from the climate service
+  in 5 s, three times (the driver's seat once, the passenger's twice:
+  `method call set:operationStratificationSeatHeating() ... timed out after 5000ms`), and the seats stayed off. Why is
+  not known: the head unit may not pass this write from an app, or this firmware's climate service may ignore it. On a
+  G05 the front seats are switched by their own seat modules (SMFA, SMBF; NamelsMissing/mgu-apps' notes, GPL, facts
+  only); that app switches them with diagnostic jobs, which Teplo does not send (the hard rules).
+- **The wheel:** `SteeringWheelClimate.requestHeating` answered with nothing, and 0.2.0 threw on writing that answer
+  into its note (`Cannot read property 'slice' of undefined`), so it called the wheel not sent and left it alone. The
+  car showed the wheel off; whether the request switched it on for a moment is not known (the Log page's raw
+  `heatingState` lines will say).
+
+0.2.1: an empty answer is `answered (nothing returned)`; the plan then waits for the car's own status as for any
+request, and asks once more or says `the car did not take it`. The bench's fake car now answers with nothing, as the
+car does. Not seen on a car.
+
 ## 0.2.0 (December 2026): the log on the screen and for the phone, on the bench only
 The owner: "добавь возможность логов" (Dec 11 2026). A **Log** button on the HMI bar turns the page to the log
 (`apps/teplo/logview.js`):

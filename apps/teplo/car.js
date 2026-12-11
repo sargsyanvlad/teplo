@@ -112,7 +112,8 @@ function wheelValue(on) { return { requestor: [0, 0, 0, 0, 0], heating: on }; }
 function describe(r) { return r.kind === 'seat' ? (r.side === 'DR' ? 'driver' : 'passenger') + ' seat ' + STAGES[r.level] : 'steering wheel ' + (r.on ? 'on' : 'off'); }
 
 const short = (iface) => iface.split('.').pop();
-const json = (v) => { try { return JSON.stringify(v); } catch (e) { return String(v); } };
+/** Always a string: JSON.stringify gives undefined for undefined (a method that returns nothing, as requestHeating does on the car). */
+const json = (v) => { try { const s = JSON.stringify(v); return s === undefined ? String(v) : s; } catch (e) { return String(v); } };
 
 class Car {
     /** o.signals: the kit's signals module (or the bench's fake), o.log, o.now (ms clock). */
@@ -173,7 +174,7 @@ class Car {
         const p = this.px[IF.WHEEL];
         if (!p) throw new Error('no steering wheel service (' + (this.subs[IF.WHEEL] || 'not watched') + ')');
         const a = await this.sig.call(p, WHEEL_METHOD, wheelValue(r.on), 5000);
-        return 'answered ' + json(a).slice(0, 200);
+        return a === undefined ? 'answered (nothing returned)' : 'answered ' + json(a).slice(0, 200);
     }
 }
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Teplo demo</title>
-<meta name="claude:search" content="An interactive demo of Teplo 0.2.0, an mgu Store app for a BMW with iDrive 7 that turns on the seat and steering-wheel heating at a cold start. The app's own page and plan run in the browser beside a simulated car: outside temperature, start and switch-off, the heating buttons by hand, the app's settings, and the requests it would send.">
+<meta name="claude:search" content="An interactive demo of Teplo 0.2.1, an mgu Store app for a BMW with iDrive 7 that turns on the seat and steering-wheel heating at a cold start. The app's own page and plan run in the browser beside a simulated car: outside temperature, start and switch-off, the heating buttons by hand, the app's settings, and the requests it would send.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -87,9 +87,9 @@ input[type=range]{width:100%;accent-color:var(--warm)}
   <span class="stripe"></span>
   <h1>Teplo</h1>
   <p class="lede">Подогрев сидений и руля при холодном старте, для BMW с iDrive 7. Ниже экран iDrive: страницу
-  рисует <b>код самого приложения</b> (план <code>heat.js</code> и страница <code>page.js</code>, версия 0.2.0). Под ним
+  рисует <b>код самого приложения</b> (план <code>heat.js</code> и страница <code>page.js</code>, версия 0.2.1). Под ним
   машина-симулятор, настройки Teplo и запросы, которые он отправил бы машине. Настоящей машины здесь нет.</p>
-  <div class="chips"><span class="chip">Teplo 0.2.0</span><span class="chip warn">на машине ещё не проверено</span><span class="chip">время в демо идёт быстрее</span></div>
+  <div class="chips"><span class="chip">Teplo 0.2.1</span><span class="chip warn">на машине ещё не проверено</span><span class="chip">время в демо идёт быстрее</span></div>
 </header>
 
 <section class="band scen" aria-label="Сценарии">
@@ -159,7 +159,7 @@ input[type=range]{width:100%;accent-color:var(--warm)}
 
 <script>
 'use strict';
-const APP = {"version":"0.2.0","settings":[{"key":"auto","label":"Heat by itself when the car starts cold","type":"bool","default":false},{"key":"seatsBelow","label":"Seats: heat when it is colder outside than","type":"choice","default":"5","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"driver","label":"Driver seat","type":"choice","default":"auto","options":[["auto","By the temperature (auto levels)"],["1","Level 1"],["2","Level 2"],["3","Level 3"],["off","Off"]]},{"key":"passenger","label":"Passenger seat","type":"choice","default":"off","options":[["auto","By the temperature (auto levels)"],["1","Level 1"],["2","Level 2"],["3","Level 3"],["off","Off"]]},{"key":"l2Below","label":"Auto levels: level 2 below","type":"choice","default":"0","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"l3Below","label":"Auto levels: level 3 below","type":"choice","default":"-10","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"seatMin","label":"Seats at that level for","type":"choice","default":"10","options":[["5","5 min"],["10","10 min"],["15","15 min"],["20","20 min"],["30","30 min"],["drive","The whole drive"]]},{"key":"seatThen","label":"Then the seats","type":"choice","default":"one","options":[["one","Go down to level 1"],["off","Switch off"],["keep","Stay as they are"]]},{"key":"wheel","label":"Steering wheel heating","type":"bool","default":true},{"key":"wheelBelow","label":"Steering wheel: heat when it is colder outside than","type":"choice","default":"5","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"wheelMin","label":"Steering wheel on for","type":"choice","default":"15","options":[["5","5 min"],["10","10 min"],["15","15 min"],["20","20 min"],["30","30 min"],["drive","The whole drive"]]},{"key":"offMin","label":"Heat again after the car was off at least","type":"choice","default":"15","options":[["0","Every start"],["5","5 min"],["15","15 min"],["30","30 min"],["60","1 hour"],["120","2 hours"]]}],"buttons":[["BTN_HEAT","Heat now"],["BTN_STOP","Stop"],["BTN_LOG","Log"],["BTN_SETTINGS","Settings"]]};
+const APP = {"version":"0.2.1","settings":[{"key":"auto","label":"Heat by itself when the car starts cold","type":"bool","default":false},{"key":"seatsBelow","label":"Seats: heat when it is colder outside than","type":"choice","default":"5","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"driver","label":"Driver seat","type":"choice","default":"auto","options":[["auto","By the temperature (auto levels)"],["1","Level 1"],["2","Level 2"],["3","Level 3"],["off","Off"]]},{"key":"passenger","label":"Passenger seat","type":"choice","default":"off","options":[["auto","By the temperature (auto levels)"],["1","Level 1"],["2","Level 2"],["3","Level 3"],["off","Off"]]},{"key":"l2Below","label":"Auto levels: level 2 below","type":"choice","default":"0","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"l3Below","label":"Auto levels: level 3 below","type":"choice","default":"-10","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"seatMin","label":"Seats at that level for","type":"choice","default":"10","options":[["5","5 min"],["10","10 min"],["15","15 min"],["20","20 min"],["30","30 min"],["drive","The whole drive"]]},{"key":"seatThen","label":"Then the seats","type":"choice","default":"one","options":[["one","Go down to level 1"],["off","Switch off"],["keep","Stay as they are"]]},{"key":"wheel","label":"Steering wheel heating","type":"bool","default":true},{"key":"wheelBelow","label":"Steering wheel: heat when it is colder outside than","type":"choice","default":"5","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"wheelMin","label":"Steering wheel on for","type":"choice","default":"15","options":[["5","5 min"],["10","10 min"],["15","15 min"],["20","20 min"],["30","30 min"],["drive","The whole drive"]]},{"key":"offMin","label":"Heat again after the car was off at least","type":"choice","default":"15","options":[["0","Every start"],["5","5 min"],["15","15 min"],["30","30 min"],["60","1 hour"],["120","2 hours"]]}],"buttons":[["BTN_HEAT","Heat now"],["BTN_STOP","Stop"],["BTN_LOG","Log"],["BTN_SETTINGS","Settings"]]};
 const THEME = {"bg":"#04060a","text":"#f4f7fb","dim":"#8a95a6"};
 const MODS = {};
 function def(name, body) {
@@ -639,7 +639,8 @@ function wheelValue(on) { return { requestor: [0, 0, 0, 0, 0], heating: on }; }
 function describe(r) { return r.kind === 'seat' ? (r.side === 'DR' ? 'driver' : 'passenger') + ' seat ' + STAGES[r.level] : 'steering wheel ' + (r.on ? 'on' : 'off'); }
 
 const short = (iface) => iface.split('.').pop();
-const json = (v) => { try { return JSON.stringify(v); } catch (e) { return String(v); } };
+/** Always a string: JSON.stringify gives undefined for undefined (a method that returns nothing, as requestHeating does on the car). */
+const json = (v) => { try { const s = JSON.stringify(v); return s === undefined ? String(v) : s; } catch (e) { return String(v); } };
 
 class Car {
     /** o.signals: the kit's signals module (or the bench's fake), o.log, o.now (ms clock). */
@@ -700,7 +701,7 @@ class Car {
         const p = this.px[IF.WHEEL];
         if (!p) throw new Error('no steering wheel service (' + (this.subs[IF.WHEEL] || 'not watched') + ')');
         const a = await this.sig.call(p, WHEEL_METHOD, wheelValue(r.on), 5000);
-        return 'answered ' + json(a).slice(0, 200);
+        return a === undefined ? 'answered (nothing returned)' : 'answered ' + json(a).slice(0, 200);
     }
 }
 

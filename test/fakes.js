@@ -23,7 +23,7 @@ function signals(o) {
         return Promise.resolve({ iface, available: true, proxy: { iface: iface }, error: null });
     };
     s.set = (p, field, value) => { s.sets.push({ iface: p.iface, field, value }); return opt.setFails ? Promise.reject(new Error(opt.setFails)) : Promise.resolve(); };
-    s.call = (p, method, params) => { s.calls.push({ iface: p.iface, method, params }); return Promise.resolve({ ok: 1 }); };
+    s.call = (p, method, params) => { s.calls.push({ iface: p.iface, method, params }); return Promise.resolve(opt.answer); };   // the car's requestHeating returns nothing (Dec 11 2026)
     /** The car sends iface.field = value. */
     s.push = (iface, field, value) => s.handlers[iface][field](value);
     return s;
