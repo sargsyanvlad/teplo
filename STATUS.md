@@ -1,5 +1,13 @@
 # Teplo: status
 
+## 0.1.1 (December 2026): a demo in the browser, on the bench only
+The owner: "сделай демо" (Dec 11 2026). `docs/demo/index.html`: the app's own plan (`heat.js`), page (`page.js`) and
+the gate and request values of `car.js`, inlined unchanged by `tools/make_demo.js`, beside a simulated car (the
+outside temperature, start and switch-off, the heating buttons by hand, whether the car takes the requests and sends
+its status), the app's settings from `app.json`, and the requests with what they carry. Scenarios: a cold morning, a
+short stop, a seat changed by hand, a warm morning. `test/demo.test.js` fails when the demo is older than the code.
+The app itself is unchanged; nothing seen on a car.
+
 ## 0.1.0 (December 2026): the first version, on the bench only
 The owner: "давай сделаем наш Heating Comfort ... добавим возможность настройки и конфигурации" (Dec 11 2026).
 - **Heats by itself at a cold start** (off until turned on in Settings): once a drive, when the car is ready and the

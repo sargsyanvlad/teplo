@@ -1,6 +1,6 @@
 # Teplo
 
-> **Status: 0.1.0, not verified on a car.** Built and tested on the bench only. The steps for the first run on the car
+> **Status: 0.1.1, not verified on a car.** Built and tested on the bench only. The steps for the first run on the car
 > are in [docs/TEST_PLAN.ru.md](docs/TEST_PLAN.ru.md).
 
 An mgu Store app for a BMW with iDrive 7 (MGU): the seats' and the steering wheel's heating by itself at a cold
@@ -16,6 +16,16 @@ start. Unofficial hobby project, not affiliated with BMW AG.
 - **The page**: the outside temperature, each seat and the wheel (what the car says, what Teplo did, the minutes
   left), the last notes, **Heat now** and **Stop**.
 
+## Demo
+
+**[Try Teplo in your browser](https://htmlpreview.github.io/?https://github.com/sargsyanvlad/teplo/blob/main/docs/demo/index.html)**:
+the iDrive screen with Teplo's page, drawn by the app's own code, and a simulated car under it. Press **Холодное утро**
+(a cold morning) to see a cold start heat the seat and the wheel, then try a short stop or change a seat by hand. Set
+the outside temperature, start and switch off the car, change Teplo's settings, and open each request to see what it
+would send. Everything there is simulated: no car is connected. The page is [docs/demo/index.html](docs/demo/index.html):
+open it from a clone in any browser too.
+
+## How it asks the car
 It asks the car the way iDrive's own climate menu does (the head unit's climate services: a seat's level, the wheel
 on / off) and nothing else: no diagnostics, no coding, no ventilation, no rear seats. See `CLAUDE.md` for the rules
 and `NOTICE` for where the facts come from.
@@ -24,4 +34,5 @@ and `NOTICE` for where the facts come from.
 ```
 node test/run_all.js
 node tools/preview.js      # preview/*.png: the page in four states
+node tools/make_demo.js    # docs/demo/index.html, after changing heat.js, car.js, page.js, app.json or the template
 ```

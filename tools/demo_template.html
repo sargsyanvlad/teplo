@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Teplo demo</title>
+<meta name="claude:search" content="An interactive demo of Teplo @VERSION@, an mgu Store app for a BMW with iDrive 7 that turns on the seat and steering-wheel heating at a cold start. The app's own page and plan run in the browser beside a simulated car: outside temperature, start and switch-off, the heating buttons by hand, the app's settings, and the requests it would send.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a quiet product demo at night, exact like a shipped car UI
+   IDEA the iDrive screen running Teplo, the car beside it as a simulator, the requests it would send under it
+   COLOUR one night palette: ground #05070b, panels #111824, ink #f4f7fb; warm #ff7a1a (heat, the app's own), cold #5cb8ff
+   TYPE Ubuntu (the face the kit's screen fonts are baked from) + Inter for the page around it
+   LAYOUT title; scenarios; the screen full width with its buttons; car, settings and requests in three columns, stacked on a phone */
+:root{color-scheme:dark;--bg:#05070b;--pan:#111824;--pan2:#0a0e15;--edge:#ffffff1a;--ink:#f4f7fb;--dim:#8a95a6;--warm:#ff7a1a;--cold:#5cb8ff;--ok:#38d27a;--red:#ef2b2d;--warn:#ffb020}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;background:radial-gradient(110% 45% at 50% -8%,#2a1608 0%,var(--bg) 58%) var(--bg)}
+.band{max-width:1320px;margin:0 auto;padding-block:clamp(14px,2.4vw,28px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.stripe{display:inline-block;width:42px;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--cold) 0 45%,var(--warm) 55%);margin-bottom:12px}
+h1{font:700 clamp(30px,4vw,44px)/1.05 Ubuntu,system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lede{color:#c6cfdb;max-width:68ch;margin:0}
+.lede b{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font:500 13px Ubuntu,sans-serif;padding:3px 10px;border-radius:6px;background:#ffffff0d;border:1px solid var(--edge);color:#c6cfdb}
+.chip.warn{color:var(--warn);border-color:#ffb02055;background:#ffb02012}
+.scen{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.scen .lbl{font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-right:4px}
+button{font:500 14px Ubuntu,system-ui,sans-serif;color:var(--ink);background:#ffffff0f;border:1px solid #ffffff2a;border-radius:9px;padding:8px 14px;cursor:pointer}
+button:hover{background:#ffffff1a}
+button.warm{background:linear-gradient(180deg,#ff8a33,#d4520a);border-color:#ffffff55;color:#fff}
+button.on{background:#ff7a1a2a;border-color:#ff7a1a88;color:#ffd0a8}
+.bezel{background:linear-gradient(180deg,#1a1f27,#07090c);border-radius:28px;padding:12px;box-shadow:0 30px 80px #000a,inset 0 1px 0 #ffffff14}
+.scr{background:#04060a;border-radius:16px;overflow:hidden;border:1px solid #000;font-family:Ubuntu,sans-serif}
+.sbar{display:flex;align-items:center;gap:14px;height:40px;padding:0 18px;background:#ffffff08;border-bottom:1px solid #ffffff1f;color:#d9dee6;font:500 17px Ubuntu,sans-serif}
+.sbar .sp{flex:1}
+.sbar .t{color:var(--dim);font-weight:400}
+canvas#scr{display:block;width:100%;height:auto;aspect-ratio:1600/468;cursor:pointer}
+.hmi{display:flex;gap:2px;background:#ffffff08;border-top:1px solid #ffffff1f}
+.hmi button{flex:1;border:0;border-radius:0;background:none;color:#d9dee6;font:500 17px Ubuntu,sans-serif;height:46px}
+.hmi button:hover{background:#ffffff12}
+.hint{color:var(--dim);font-size:13px;margin:10px 4px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:16px;align-items:start}
+@media (max-width:1060px){.grid{grid-template-columns:1fr 1fr}.grid .log{grid-column:1/-1}}
+@media (max-width:700px){.grid{grid-template-columns:1fr}}
+.panel{background:linear-gradient(180deg,var(--pan),var(--pan2));border:1px solid var(--edge);border-radius:14px;padding:18px}
+.panel h2{font:700 13px Ubuntu,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:0 0 14px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.row .k{flex:1 1 140px;color:#c6cfdb;font-size:14px}
+.seg{display:inline-flex;border:1px solid #ffffff2a;border-radius:9px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:7px 12px;background:none}
+.seg button+button{border-left:1px solid #ffffff2a}
+.seg button.on{background:#ff7a1a2a;color:#ffd0a8}
+.big{font:500 40px/1 Ubuntu,sans-serif;font-variant-numeric:tabular-nums}
+.big.cold{color:var(--cold)}
+input[type=range]{width:100%;accent-color:var(--warm)}
+.clock{font:500 22px Ubuntu,sans-serif;font-variant-numeric:tabular-nums}
+.state{font:500 14px Ubuntu,sans-serif;color:#c6cfdb}
+.state b{color:var(--ink)}
+.sw{display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin:0 0 12px;color:#c6cfdb;font-size:14px}
+.sw input{margin-top:3px;accent-color:var(--warm);width:16px;height:16px;flex:none}
+.note{color:var(--dim);font-size:12.5px;margin:4px 0 0}
+.set label{display:block;font-size:13.5px;color:#c6cfdb;margin:0 0 4px}
+.set .it{margin:0 0 12px}
+.set select{width:100%;font:15px Ubuntu,sans-serif;color:var(--ink);background:#0b1019;border:1px solid #ffffff2a;border-radius:8px;padding:7px 9px}
+.set .chg{color:var(--warm);font-size:12px;margin-left:6px}
+.stopall{width:100%;margin:0 0 14px;color:#ffb3b3;border-color:#ef2b2d66;background:#ef2b2d14}
+.stopall.on{background:var(--red);color:#fff}
+.log ol{list-style:none;margin:0;padding:0;max-height:640px;overflow:auto}
+.log li{display:grid;grid-template-columns:62px 1fr;gap:4px 10px;padding:8px 0;border-top:1px solid #ffffff10;font-size:13.5px}
+.log li:first-child{border-top:0}
+.log time{font:500 13px Ubuntu,sans-serif;color:var(--dim);font-variant-numeric:tabular-nums}
+.log .tag{font:700 10.5px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:1px 6px;border-radius:4px;margin-right:6px;vertical-align:1px}
+.tag.req{background:#ff7a1a26;color:#ffb27a}.tag.plan{background:#ffffff12;color:#c6cfdb}.tag.car{background:#5cb8ff1f;color:#9fd3ff}.tag.hand{background:#38d27a1f;color:#8ee8b4}
+.log details{grid-column:2;margin-top:2px}
+.log summary{cursor:pointer;color:var(--dim);font-size:12.5px}
+.log pre{margin:6px 0 0;padding:10px;background:#05080d;border:1px solid #ffffff14;border-radius:8px;font:12px/1.45 ui-monospace,Menlo,monospace;color:#c6cfdb;overflow-x:auto;white-space:pre}
+.foot{color:var(--dim);font-size:13.5px;max-width:80ch}
+.foot b{color:#c6cfdb}
+</style>
+</head>
+<body>
+<header class="band">
+  <span class="stripe"></span>
+  <h1>Teplo</h1>
+  <p class="lede">Подогрев сидений и руля при холодном старте, для BMW с iDrive 7. Ниже экран iDrive: страницу
+  рисует <b>код самого приложения</b> (план <code>heat.js</code> и страница <code>page.js</code>, версия @VERSION@). Под ним
+  машина-симулятор, настройки Teplo и запросы, которые он отправил бы машине. Настоящей машины здесь нет.</p>
+  <div class="chips"><span class="chip">Teplo @VERSION@</span><span class="chip warn">на машине ещё не проверено</span><span class="chip">время в демо идёт быстрее</span></div>
+</header>
+
+<section class="band scen" aria-label="Сценарии">
+  <span class="lbl">Попробовать</span>
+  <button class="warm" id="sc-cold">Холодное утро, −8 °C</button>
+  <button id="sc-short">Короткая остановка</button>
+  <button id="sc-hand">Водительское рукой на 3</button>
+  <button id="sc-warm">Тёплое утро, +12 °C</button>
+  <button id="sc-reset">Сначала</button>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="bezel">
+    <div class="scr">
+      <div class="sbar"><span>Teplo</span><span class="sp"></span><span class="t" id="sb-out"></span><span id="sb-clock"></span></div>
+      <canvas id="scr" width="1600" height="468" aria-label="Teplo's page on the iDrive screen"></canvas>
+      <div class="hmi" id="hmi"></div>
+    </div>
+  </div>
+  <p class="hint">HEAT NOW и STOP на экране нажимаются, как на сенсорном экране машины; те же кнопки в полосе под ним.</p>
+</section>
+
+<section class="band grid" style="padding-top:0">
+  <div class="panel" id="car">
+    <h2>Машина</h2>
+    <div class="row"><span class="k">Время</span><span class="clock" id="clock"></span></div>
+    <div class="row"><span class="k">Скорость времени</span><span class="seg" id="speed"></span></div>
+    <div class="row"><button id="skip5">+5 минут</button><button id="skip60">+1 час</button></div>
+    <div class="row"><span class="k">Снаружи</span><span class="big" id="tval"></span></div>
+    <input type="range" id="temp" min="-25" max="20" step="0.5" aria-label="Outside temperature">
+    <label class="sw" style="margin-top:10px"><input type="checkbox" id="notemp"><span>Машина не прислала температуру</span></label>
+    <div class="row" style="margin-top:6px"><span class="k">Состояние</span><span class="seg" id="cond"></span></div>
+    <p class="state" id="condTxt"></p>
+    <h2 style="margin-top:18px">Кнопки подогрева в машине (рукой)</h2>
+    <div class="row"><span class="k">Водительское</span><span class="seg" id="hDR"></span></div>
+    <div class="row"><span class="k">Пассажирское</span><span class="seg" id="hPS"></span></div>
+    <div class="row"><span class="k">Руль</span><span class="seg" id="hSW"></span></div>
+    <h2 style="margin-top:18px">Как отвечает машина</h2>
+    <label class="sw"><input type="checkbox" id="takes" checked><span>Принимает запросы Teplo</span></label>
+    <label class="sw"><input type="checkbox" id="sends" checked><span>Присылает статус сидений и руля</span></label>
+    <p class="note">Демо-машина при выключении сама гасит подогрев. Как ведёт себя настоящая, ещё предстоит увидеть.</p>
+  </div>
+
+  <div class="panel set" id="set">
+    <h2>Настройки Teplo</h2>
+    <button class="stopall" id="stopall">Stop all</button>
+    <div id="sets"></div>
+    <p class="note">Те же пункты, что в Settings приложения, с теми же значениями по умолчанию. Одно отличие:
+    «Heat by itself» в приложении по умолчанию <b>выключено</b>, здесь его включает сценарий «Холодное утро».</p>
+  </div>
+
+  <div class="panel log">
+    <h2>Что Teplo просит у машины</h2>
+    <ol id="log"></ol>
+  </div>
+</section>
+
+<footer class="band foot">
+  <p><b>Что здесь настоящее:</b> решение, когда, что и сколько греть (<code>heat.js</code>), страница на экране (<code>page.js</code>),
+  проверка запроса и его содержимое (<code>car.js</code>: <code>permitted()</code>, <code>seatValue()</code>, <code>wheelValue()</code>)
+  вставлены сюда из приложения без изменений. <b>Что смоделировано:</b> машина, её состояния, температура и то, как быстро она
+  отвечает. Запросы идут в климат-сервисы головного устройства, как из климат-меню iDrive; диагностики нет.</p>
+</footer>
+
+<script>
+'use strict';
+const APP = /*@APP@*/null;
+const THEME = /*@THEME@*/null;
+const MODS = {};
+function def(name, body) {
+    const module = { exports: {} };
+    body(module, module.exports, (n) => { if (!(n in MODS)) throw new Error('demo: no module ' + n); return MODS[n]; });
+    MODS[name] = module.exports;
+}
+/*@MODULES@*/
+const H = MODS['./heat'], C = MODS['./car'], Page = MODS['./page'];
+
+/* ---------------- the kit's canvas calls over a browser canvas ---------------- */
+const TOP = 44;                                     // the kit canvas is 1600 x 520; the car shows y 44..512
+const FONT = { label: 400, bold: 700, num: 500, light: 300 };
+const FAMILY = 'Ubuntu, "Ubuntu Sans", system-ui, sans-serif';
+class Cv {
+    constructor(el) { this.el = el; this.g = el.getContext('2d'); this.targets = []; }
+    begin(bg) { const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = bg; g.fillRect(0, 0, 1600, 468); g.translate(0, -TOP); this.targets = []; return this; }
+    _rr(x, y, w, h, r) {
+        const g = this.g; r = Math.max(0, Math.min(r, w / 2, h / 2));
+        g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+        g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+    }
+    fillRect(x, y, w, h, c) { this.g.fillStyle = c; this.g.fillRect(x, y, w, h); return this; }
+    roundRect(x, y, w, h, r, c) { this._rr(x, y, w, h, r); this.g.fillStyle = c; this.g.fill(); return this; }
+    strokeRoundRect(x, y, w, h, r, width, c) { const k = width / 2; this._rr(x + k, y + k, w - width, h - width, r - k); this.g.lineWidth = width; this.g.strokeStyle = c; this.g.stroke(); return this; }
+    card(x, y, w, h, r, stops) {
+        const gr = this.g.createLinearGradient(0, y, 0, y + h);
+        stops.forEach((s) => gr.addColorStop(s[0], s[1]));
+        this._rr(x, y, w, h, r); this.g.fillStyle = gr; this.g.fill(); return this;
+    }
+    arc(cx, cy, r0, r1, a0, a1, c) {
+        const g = this.g, rad = (a) => (a - 90) * Math.PI / 180;
+        if (a1 < a0) { const t = a0; a0 = a1; a1 = t; }
+        g.beginPath();
+        if (a1 - a0 >= 360) { g.arc(cx, cy, r1, 0, Math.PI * 2); if (r0 > 0) { g.moveTo(cx + r0, cy); g.arc(cx, cy, r0, 0, Math.PI * 2, true); } }
+        else { g.arc(cx, cy, r1, rad(a0), rad(a1)); if (r0 > 0) g.arc(cx, cy, r0, rad(a1), rad(a0), true); else g.lineTo(cx, cy); g.closePath(); }
+        g.fillStyle = c; g.fill('evenodd'); return this;
+    }
+    circle(cx, cy, r, c) { return this.arc(cx, cy, 0, r, 0, 360, c); }
+    convex(pts, c) { const g = this.g; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fillStyle = c; g.fill(); return this; }
+    quad(pts, c) { return this.convex(pts, c); }
+    line(xa, ya, xb, yb, width, c) { return this.polyline([[xa, ya], [xb, yb]], width, c); }
+    polyline(pts, width, c) {
+        const g = this.g; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+        g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = c; g.stroke(); return this;
+    }
+    _font(size, opts) { this.g.font = (FONT[(opts && opts.font) || 'label'] || 400) + ' ' + size + 'px ' + FAMILY; }
+    textWidth(str, size, opts) { const s = String(str); this._font(size, opts); return this.g.measureText(s).width + ((opts && opts.spacing) || 0) * Math.max(0, s.length - 1); }
+    text(str, x, y, size, c, opts) {
+        opts = opts || {}; const s = String(str), g = this.g, sp = opts.spacing || 0;
+        const w = this.textWidth(s, size, opts);
+        let pen = opts.align === 'center' ? x - w / 2 : opts.align === 'right' ? x - w : x;
+        g.fillStyle = c; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+        if (!sp) g.fillText(s, pen, y);
+        else for (const ch of s) { g.fillText(ch, pen, y); pen += g.measureText(ch).width + sp; }
+        return w;
+    }
+    target(x, y, w, h, run) { this.targets.push({ x: x, y: y - TOP, w: w, h: h, run: run }); }
+}
+
+/* ---------------- the simulated car ---------------- */
+const COND = { 5: 'WOHNEN: выключена', 7: 'PRUEFEN: зажигание', 8: 'FAHRBEREITSCHAFT_HERSTELLEN: заводится', 10: 'FAHREN: готова ехать', 12: 'FAHRBEREITSCHAFT_BEENDEN: выключается' };
+const SIDE = { DR: 'водительское', PS: 'пассажирское' };
+let S, plan, settings, log, dirty = true;
+
+function morning() { const d = new Date(); d.setHours(7, 40, 0, 0); return d.getTime(); }
+/** From now to the next 07:40 at least an hour away: a night parked. */
+function untilMorning() { const d = new Date(S.now); d.setHours(7, 40, 0, 0); let t = d.getTime(); while (t - S.now < 3600000) t += 86400000; return t - S.now; }
+function fresh() {
+    S = { now: morning(), acc: 0, speed: S ? S.speed : 10, cond: 5, condAt: 0, outside: -8, noTemp: false,
+        seats: { DR: 0, PS: 0 }, wheel: false, takes: true, sends: true, events: [] };
+    plan = new H.Plan({ uptimeS: 3600, offAt: 0 });          // the head unit up an hour, no switch-off seen yet
+    settings = {};
+    APP.settings.forEach((s) => { settings[s.key] = s.default; });
+    log = [];
+    add('car', 'Машина выключена, снаружи ' + H.degrees(S.outside) + '. Teplo ждёт следующего старта.');
+}
+function cfg() { return H.config((k) => settings[k]); }
+function snap() {
+    return { cond: S.cond, condAt: S.condAt, outside: S.noTemp ? null : { c: S.outside, at: S.now },
+        seats: S.sends ? { DR: S.seats.DR, PS: S.seats.PS } : { DR: null, PS: null },
+        wheel: S.sends ? { on: S.wheel, coded: true } : null };
+}
+function add(kind, text, detail) { log.unshift({ at: S.now, kind: kind, text: text, detail: detail }); if (log.length > 120) log.length = 120; dirty = true; renderLog(); }
+function at(ms, fn) { S.events.push({ at: S.now + ms, fn: fn }); }
+function setCond(c) { if (S.cond === c) return; S.cond = c; S.condAt = S.now; dirty = true; }
+
+/* what main.js does once a second, with the demo car in place of car.js's signals */
+function send(r) {
+    if (!C.permitted(r)) { add('req', 'не разрешено: ' + JSON.stringify(r)); plan.failed(S.now, r.kind === 'wheel' ? 'SW' : r.side, 'not permitted'); return; }
+    const call = r.kind === 'seat'
+        ? 'Climate.' + C.SEAT_FIELD + ' = ' + JSON.stringify(C.seatValue(r.side, r.level), null, 2)
+        : 'SteeringWheelClimate.' + C.WHEEL_METHOD + '(' + JSON.stringify(C.wheelValue(r.on)) + ')';
+    add('req', C.describe(r) + (S.takes ? '' : ' (машина не примет)'), call);
+    if (S.takes) at(800, () => {
+        if (S.cond !== 7 && S.cond !== 10) return;
+        if (r.kind === 'seat') S.seats[r.side] = r.level; else S.wheel = r.on;
+        dirty = true;
+    });
+}
+function flush() { plan.drain().forEach((n) => add('plan', n)); }
+function tick() {
+    const out = plan.step(S.now, snap(), cfg());
+    out.requests.forEach(send);
+    flush();
+}
+function second(dt) {
+    S.now += dt || 1000;
+    const due = S.events.filter((e) => e.at <= S.now);
+    S.events = S.events.filter((e) => e.at > S.now);
+    due.sort((a, b) => a.at - b.at).forEach((e) => e.fn());
+    tick();
+}
+function skip(ms) { const step = S.cond === 5 && ms > 600000 ? 60000 : 1000; for (let t = 0; t < ms; t += step) second(step); dirty = true; }
+function act(name) {
+    if (name === 'heat') plan.heatNow(S.now, snap(), cfg()); else plan.stop(S.now, snap());
+    tick(); dirty = true;
+}
+
+function carStart() {
+    if (S.cond === 10 || S.cond === 8) return;
+    add('car', 'Старт: зажигание, двигатель заводится');
+    setCond(7); at(1500, () => setCond(8)); at(2500, () => { setCond(10); add('car', 'Машина готова ехать (состояние 10)'); });
+}
+function carIgnition() { if (S.cond === 5) { setCond(7); add('car', 'Зажигание включено (состояние 7)'); } }
+function carOff() {
+    if (S.cond === 5) return;
+    add('car', 'Машина выключается');
+    setCond(12);
+    at(2000, () => { setCond(5); S.seats = { DR: 0, PS: 0 }; S.wheel = false; add('car', 'Машина выключена (состояние 5), подогрев погас'); });
+}
+function byHand(k, v) {
+    if (S.cond !== 7 && S.cond !== 10) { add('hand', 'Машина выключена: кнопки подогрева не работают'); return; }
+    if (k === 'SW') S.wheel = v; else S.seats[k] = v;
+    add('hand', k === 'SW' ? 'Руль рукой: ' + (v ? 'вкл' : 'выкл') : SIDE[k][0].toUpperCase() + SIDE[k].slice(1) + ' рукой: ' + (v ? 'уровень ' + v : 'выкл'));
+    dirty = true;
+}
+
+/* ---------------- scenarios ---------------- */
+function setAuto(on) { settings.auto = on; renderSettings(); }
+const SCEN = {
+    cold() {
+        setAuto(true); S.noTemp = false; S.outside = -8;
+        if (S.cond !== 5) { carOff(); skip(5000); }
+        add('car', 'Машина простояла ночь при ' + H.degrees(S.outside));
+        skip(untilMorning()); carStart();
+    },
+    short() {
+        if (S.cond !== 10) { carStart(); skip(30000); }
+        carOff(); skip(5000); skip(5 * 60000);
+        add('car', 'Стояла 5 минут'); carStart();
+    },
+    hand() { if (S.cond !== 10) { add('hand', 'Сначала заведите машину (сценарий «Холодное утро»)'); return; } byHand('DR', 3); },
+    warm() {
+        setAuto(true); S.noTemp = false; S.outside = 12;
+        if (S.cond !== 5) { carOff(); skip(5000); }
+        add('car', 'Машина простояла ночь при ' + H.degrees(S.outside));
+        skip(untilMorning()); carStart();
+    },
+    reset() { fresh(); renderSettings(); renderLog(); },
+};
+
+/* ---------------- the page around ---------------- */
+const $ = (id) => document.getElementById(id);
+const scr = new Cv($('scr'));
+function hhmm(ms, sec) { const d = new Date(ms), p = (n) => (n < 10 ? '0' : '') + n; return p(d.getHours()) + ':' + p(d.getMinutes()) + (sec ? ':' + p(d.getSeconds()) : ''); }
+function seg(el, items, get, set) {
+    el.innerHTML = '';
+    items.forEach((it) => {
+        const b = document.createElement('button'); b.textContent = it[1]; b.type = 'button';
+        b.addEventListener('click', () => { set(it[0]); renderCar(); });
+        b._v = it[0]; el.appendChild(b);
+    });
+    el._get = get;
+}
+function segOn(el) { const v = el._get(); Array.prototype.forEach.call(el.children, (b) => b.classList.toggle('on', b._v === v)); }
+
+function renderCar() {
+    $('clock').textContent = hhmm(S.now, true);
+    $('sb-clock').textContent = hhmm(S.now);
+    $('sb-out').textContent = S.noTemp ? '-- °C' : H.degrees(S.outside);
+    $('tval').textContent = S.noTemp ? '--' : H.degrees(S.outside);
+    $('tval').classList.toggle('cold', !S.noTemp && S.outside < 5);
+    if (document.activeElement !== $('temp')) $('temp').value = S.outside;
+    $('notemp').checked = S.noTemp;
+    $('takes').checked = S.takes; $('sends').checked = S.sends;
+    $('condTxt').innerHTML = 'Состояние <b>' + S.cond + '</b> · ' + (COND[S.cond] || '');
+    ['speed', 'cond', 'hDR', 'hPS', 'hSW'].forEach((id) => segOn($(id)));
+}
+function renderSettings() {
+    const box = $('sets'); box.innerHTML = '';
+    APP.settings.forEach((s) => {
+        const it = document.createElement('div'); it.className = 'it';
+        const id = 'set-' + s.key;
+        if (s.type === 'bool') {
+            it.innerHTML = '<label class="sw"><input type="checkbox" id="' + id + '"><span></span></label>';
+            it.querySelector('span').textContent = s.label;
+            const cb = it.querySelector('input'); cb.checked = !!settings[s.key];
+            cb.addEventListener('change', () => { settings[s.key] = cb.checked; renderSettings(); dirty = true; });
+        } else {
+            it.innerHTML = '<label for="' + id + '"></label><select id="' + id + '"></select>';
+            it.querySelector('label').textContent = s.label;
+            const sel = it.querySelector('select');
+            s.options.forEach((o) => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
+            sel.value = settings[s.key];
+            sel.addEventListener('change', () => { settings[s.key] = sel.value; renderSettings(); dirty = true; });
+        }
+        if (settings[s.key] !== s.default) {
+            const m = document.createElement('span'); m.className = 'chg'; m.textContent = 'изменено';
+            (it.querySelector('label span') || it.querySelector('label')).appendChild(m);
+        }
+        box.appendChild(it);
+    });
+    syncStopAll();
+}
+function syncStopAll() {
+    const on = !!plan.view(S.now, snap()).halted;
+    $('stopall').classList.toggle('on', on);
+    $('stopall').textContent = on ? 'Stop all: on (press to end)' : 'Stop all';
+}
+const TAG = { req: 'запрос', plan: 'план', car: 'машина', hand: 'рукой' };
+function renderLog() {
+    const ol = $('log'); if (!ol) return;
+    ol.innerHTML = '';
+    log.forEach((e) => {
+        const li = document.createElement('li');
+        const t = document.createElement('time'); t.textContent = hhmm(e.at, true); li.appendChild(t);
+        const d = document.createElement('div');
+        const tag = document.createElement('span'); tag.className = 'tag ' + e.kind; tag.textContent = TAG[e.kind]; d.appendChild(tag);
+        d.appendChild(document.createTextNode(e.text)); li.appendChild(d);
+        if (e.detail) {
+            const det = document.createElement('details'), sum = document.createElement('summary'), pre = document.createElement('pre');
+            sum.textContent = 'что уходит в машину'; pre.textContent = e.detail; det.appendChild(sum); det.appendChild(pre); li.appendChild(det);
+        }
+        ol.appendChild(li);
+    });
+}
+function drawScreen() {
+    const v = Object.assign(plan.view(S.now, snap()), { cfg: cfg(), version: APP.version });
+    scr.begin(THEME.bg);
+    Page.draw(scr, THEME, v, { heat: () => act('heat'), stop: () => act('stop') }, S.now);
+}
+
+function wire() {
+    seg($('speed'), [[1, '1×'], [10, '10×'], [60, '60×']], () => S.speed, (v) => { S.speed = v; });
+    seg($('cond'), [[5, 'Выключена'], [7, 'Зажигание'], [10, 'Завести']], () => (S.cond === 8 ? 10 : S.cond === 12 ? 5 : S.cond),
+        (v) => (v === 10 ? carStart() : v === 7 ? carIgnition() : carOff()));
+    [['hDR', 'DR'], ['hPS', 'PS']].forEach((p) => seg($(p[0]), [[0, 'Выкл'], [1, '1'], [2, '2'], [3, '3']], () => S.seats[p[1]], (v) => byHand(p[1], v)));
+    seg($('hSW'), [[false, 'Выкл'], [true, 'Вкл']], () => S.wheel, (v) => byHand('SW', v));
+    $('temp').addEventListener('input', (e) => { S.outside = +e.target.value; dirty = true; renderCar(); });
+    $('notemp').addEventListener('change', (e) => { S.noTemp = e.target.checked; dirty = true; });
+    $('takes').addEventListener('change', (e) => { S.takes = e.target.checked; });
+    $('sends').addEventListener('change', (e) => { S.sends = e.target.checked; dirty = true; });
+    $('skip5').addEventListener('click', () => skip(5 * 60000));
+    $('skip60').addEventListener('click', () => skip(60 * 60000));
+    $('stopall').addEventListener('click', () => { plan.halt(S.now, !plan.view(S.now, snap()).halted); flush(); syncStopAll(); dirty = true; });
+    Object.keys(SCEN).forEach((k) => $('sc-' + k).addEventListener('click', () => { SCEN[k](); renderCar(); dirty = true; }));
+    const hmi = $('hmi');
+    APP.buttons.forEach((b) => {
+        const el = document.createElement('button'); el.type = 'button'; el.textContent = b[1];
+        el.addEventListener('click', () => {
+            if (b[0] === 'BTN_HEAT') act('heat');
+            else if (b[0] === 'BTN_STOP') act('stop');
+            else { $('set').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        });
+        hmi.appendChild(el);
+    });
+    $('scr').addEventListener('click', (e) => {
+        const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) * 1600 / r.width, y = (e.clientY - r.top) * 468 / r.height;
+        const hit = scr.targets.filter((t) => x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h)[0];
+        if (hit && hit.run) hit.run();
+    });
+}
+
+let last = 0, lastDraw = 0, lastCar = 0;
+function frame(t) {
+    const dt = Math.min(250, last ? t - last : 0); last = t;
+    S.acc += dt * S.speed;
+    let n = 0;
+    while (S.acc >= 1000 && n++ < 200) { S.acc -= 1000; second(1000); }
+    if (t - lastCar > 200) { lastCar = t; renderCar(); }
+    if (dirty || t - lastDraw > 500) { dirty = false; lastDraw = t; drawScreen(); syncStopAll(); }
+    requestAnimationFrame(frame);
+}
+
+fresh(); wire(); renderSettings(); renderCar(); renderLog(); drawScreen();
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => { dirty = true; });
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
