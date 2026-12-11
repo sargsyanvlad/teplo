@@ -2,7 +2,7 @@
   "id": "teplo",
   "title": "Teplo",
   "description": "Seat and steering-wheel heating by itself at a cold start: levels by the outside temperature, a time, then lower; a change by hand always wins. Off until turned on in Settings.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "vendor": "custom",
   "loggingId": "TPL1",
   "iconGlyph": "TP",
