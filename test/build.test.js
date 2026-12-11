@@ -41,7 +41,7 @@ test('the built manifest: the reads, the one setter, the one method; autostart',
     assert.strictEqual(pkg.mguAppStartType, 'autostart', 'it has to see the car start');
 });
 
-test('the built app in the stub head unit: draws its page; Heat now without a car sends nothing and says why', async () => {
+test('the built app in the stub head unit: draws its page; Heat now without a car sends nothing and says why; Log opens its log', async () => {
     const { headUnit } = require(path.join(tmp, 'b', 'kit/tools/hu-stub.js'));
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'teplo-data-'));
     const log = F.log();
@@ -53,6 +53,11 @@ test('the built app in the stub head unit: draws its page; Heat now without a ca
     hu.ui.comp('BTN_HEAT').emit('action', {});
     await wait(() => log.has(/Heat now: the car is not on/), 3000, 'Heat now refused');
     assert.ok(!log.has(/request: /), 'nothing sent');
+    const before = frames;
+    hu.ui.comp('BTN_LOG').emit('action', {});
+    await wait(() => log.has(/log page opened/) && frames > before + 1, 4000, 'the Log page drawn');
+    const errs = log.lines.filter((l) => /first render: |loop MAIN .*Error|TypeError|ReferenceError/.test(l));
+    assert.deepStrictEqual(errs, [], 'no drawing error');
 });
 
 module.exports = () => run('build').then((f) => { if (tmp) try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* left */ } return f; });

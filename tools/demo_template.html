@@ -42,6 +42,7 @@ canvas#scr{display:block;width:100%;height:auto;aspect-ratio:1600/468;cursor:poi
 .hmi button{flex:1;border:0;border-radius:0;background:none;color:#d9dee6;font:500 17px Ubuntu,sans-serif;height:46px}
 .hmi button:hover{background:#ffffff12}
 .hint{color:var(--dim);font-size:13px;margin:10px 4px 0}
+.hint b{color:#c6cfdb}
 .grid{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:16px;align-items:start}
 @media (max-width:1060px){.grid{grid-template-columns:1fr 1fr}.grid .log{grid-column:1/-1}}
 @media (max-width:700px){.grid{grid-template-columns:1fr}}
@@ -108,7 +109,9 @@ input[type=range]{width:100%;accent-color:var(--warm)}
       <div class="hmi" id="hmi"></div>
     </div>
   </div>
-  <p class="hint">HEAT NOW и STOP на экране нажимаются, как на сенсорном экране машины; те же кнопки в полосе под ним.</p>
+  <p class="hint">HEAT NOW и STOP на экране нажимаются, как на сенсорном экране машины; те же кнопки в полосе под ним.
+  <b>Log</b> открывает лог приложения: связь с машиной, первые значения от неё, ключевые строки или весь лог.
+  QR-коды для телефона делаются из файла лога в машине, в демо их нет.</p>
 </section>
 
 <section class="band grid" style="padding-top:0">
@@ -147,7 +150,8 @@ input[type=range]{width:100%;accent-color:var(--warm)}
 </section>
 
 <footer class="band foot">
-  <p><b>Что здесь настоящее:</b> решение, когда, что и сколько греть (<code>heat.js</code>), страница на экране (<code>page.js</code>),
+  <p><b>Что здесь настоящее:</b> решение, когда, что и сколько греть (<code>heat.js</code>), страница на экране (<code>page.js</code>)
+  и страница лога (<code>logview.js</code>),
   проверка запроса и его содержимое (<code>car.js</code>: <code>permitted()</code>, <code>seatValue()</code>, <code>wheelValue()</code>)
   вставлены сюда из приложения без изменений. <b>Что смоделировано:</b> машина, её состояния, температура и то, как быстро она
   отвечает. Запросы идут в климат-сервисы головного устройства, как из климат-меню iDrive; диагностики нет.</p>
@@ -164,7 +168,7 @@ function def(name, body) {
     MODS[name] = module.exports;
 }
 /*@MODULES@*/
-const H = MODS['./heat'], C = MODS['./car'], Page = MODS['./page'];
+const H = MODS['./heat'], C = MODS['./car'], Page = MODS['./page'], LogView = MODS['./logview'];
 
 /* ---------------- the kit's canvas calls over a browser canvas ---------------- */
 const TOP = 44;                                     // the kit canvas is 1600 x 520; the car shows y 44..512
@@ -219,7 +223,24 @@ class Cv {
 /* ---------------- the simulated car ---------------- */
 const COND = { 5: 'WOHNEN: выключена', 7: 'PRUEFEN: зажигание', 8: 'FAHRBEREITSCHAFT_HERSTELLEN: заводится', 10: 'FAHREN: готова ехать', 12: 'FAHRBEREITSCHAFT_BEENDEN: выключается' };
 const SIDE = { DR: 'водительское', PS: 'пассажирское' };
-let S, plan, settings, log, dirty = true;
+let S, plan, settings, log, appLog, raws, showLog = false, dirty = true;
+/* the app's own log, as the kit writes it ("<ISO time> <LEVEL> <text>"), for the Log page */
+function alog(level, msg) { appLog.push(new Date(S.now).toISOString() + ' ' + level + ' ' + msg); if (appLog.length > 400) appLog.shift(); }
+/* car.js's raw lines: each signal's first few distinct values (in the shapes car.js decodes) */
+function seen(name, v) {
+    const r = raws[name] || (raws[name] = []), j = JSON.stringify(v);
+    if (r.length < 6 && r.indexOf(j) < 0) { r.push(j); alog('INFO', 'raw ' + name + ': ' + j); }
+}
+function seenAll() {
+    seen('VehicleCondition', { statusConditionVehicle: S.cond });
+    if (!S.noTemp) seen('ExteriorTemperature', { temperatureExterior: Math.round((S.outside + 40) * 2) });
+    if (S.sends) {
+        seen('statusSeatHeatingDR', { statusSeatHeaterDR: S.seats.DR });
+        seen('statusSeatHeatingPS', { statusSeatHeaterPS: S.seats.PS });
+        seen('heatingState', { heating: S.wheel, functionalityCoded: true });
+    }
+}
+const logPage = LogView.controller({ close() { showLog = false; }, changed() { dirty = true; } });
 
 function morning() { const d = new Date(); d.setHours(7, 40, 0, 0); return d.getTime(); }
 /** From now to the next 07:40 at least an hour away: a night parked. */
@@ -230,7 +251,10 @@ function fresh() {
     plan = new H.Plan({ uptimeS: 3600, offAt: 0 });          // the head unit up an hour, no switch-off seen yet
     settings = {};
     APP.settings.forEach((s) => { settings[s.key] = s.default; });
-    log = [];
+    log = []; appLog = []; raws = {};
+    alog('INFO', 'Teplo ' + APP.version + ' started: head unit up 3600 s, automatic heating off, last switch-off not known');
+    Object.keys(C.IF).forEach((k) => alog('INFO', 'watch ' + C.IF[k].split('.').pop() + ': ok'));
+    seenAll();
     add('car', 'Машина выключена, снаружи ' + H.degrees(S.outside) + '. Teplo ждёт следующего старта.');
 }
 function cfg() { return H.config((k) => settings[k]); }
@@ -245,7 +269,9 @@ function setCond(c) { if (S.cond === c) return; S.cond = c; S.condAt = S.now; di
 
 /* what main.js does once a second, with the demo car in place of car.js's signals */
 function send(r) {
-    if (!C.permitted(r)) { add('req', 'не разрешено: ' + JSON.stringify(r)); plan.failed(S.now, r.kind === 'wheel' ? 'SW' : r.side, 'not permitted'); return; }
+    if (!C.permitted(r)) { add('req', 'не разрешено: ' + JSON.stringify(r)); alog('WARN', 'request ' + JSON.stringify(r) + ' failed: not permitted'); plan.failed(S.now, r.kind === 'wheel' ? 'SW' : r.side, 'not permitted'); return; }
+    alog('INFO', 'request: ' + C.describe(r));
+    alog('INFO', 'request ' + C.describe(r) + ': ' + (r.kind === 'seat' ? 'taken by the climate service' : 'answered (the demo car)'));
     const call = r.kind === 'seat'
         ? 'Climate.' + C.SEAT_FIELD + ' = ' + JSON.stringify(C.seatValue(r.side, r.level), null, 2)
         : 'SteeringWheelClimate.' + C.WHEEL_METHOD + '(' + JSON.stringify(C.wheelValue(r.on)) + ')';
@@ -256,7 +282,7 @@ function send(r) {
         dirty = true;
     });
 }
-function flush() { plan.drain().forEach((n) => add('plan', n)); }
+function flush() { plan.drain().forEach((n) => { add('plan', n); alog('INFO', 'plan: ' + n); }); }
 function tick() {
     const out = plan.step(S.now, snap(), cfg());
     out.requests.forEach(send);
@@ -267,6 +293,7 @@ function second(dt) {
     const due = S.events.filter((e) => e.at <= S.now);
     S.events = S.events.filter((e) => e.at > S.now);
     due.sort((a, b) => a.at - b.at).forEach((e) => e.fn());
+    seenAll();
     tick();
 }
 function skip(ms) { const step = S.cond === 5 && ms > 600000 ? 60000 : 1000; for (let t = 0; t < ms; t += step) second(step); dirty = true; }
@@ -396,7 +423,10 @@ function renderLog() {
 function drawScreen() {
     const v = Object.assign(plan.view(S.now, snap()), { cfg: cfg(), version: APP.version });
     scr.begin(THEME.bg);
-    Page.draw(scr, THEME, v, { heat: () => act('heat'), stop: () => act('stop') }, S.now);
+    if (showLog) {
+        const links = Object.keys(C.IF).map((k) => [C.IF[k].split('.').pop(), 'ok']);
+        logPage.draw(scr, THEME, { entries: LogView.parse(appLog.join('\n')), links: links, raw: raws, now: S.now });
+    } else Page.draw(scr, THEME, v, { heat: () => act('heat'), stop: () => act('stop') }, S.now);
 }
 
 function wire() {
@@ -419,6 +449,7 @@ function wire() {
         el.addEventListener('click', () => {
             if (b[0] === 'BTN_HEAT') act('heat');
             else if (b[0] === 'BTN_STOP') act('stop');
+            else if (b[0] === 'BTN_LOG') { showLog = !showLog; if (showLog) { logPage.open(); alog('INFO', 'log page opened'); } dirty = true; }
             else { $('set').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         });
         hmi.appendChild(el);

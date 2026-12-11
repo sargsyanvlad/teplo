@@ -2,7 +2,7 @@
 // Every test file in its own process, in order; exit 1 on any failure.
 const cp = require('child_process');
 const path = require('path');
-const files = ['syntax.test.js', 'release.test.js', 'heat.test.js', 'car.test.js', 'demo.test.js', 'build.test.js'];
+const files = ['syntax.test.js', 'release.test.js', 'heat.test.js', 'car.test.js', 'logview.test.js', 'demo.test.js', 'build.test.js'];
 let failed = 0;
 files.forEach((f) => {
     console.log('== ' + f);

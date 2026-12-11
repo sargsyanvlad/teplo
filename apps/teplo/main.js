@@ -6,19 +6,37 @@
  * it is cold outside, it asks the car for the seat levels and the wheel heating the settings name, then lowers or
  * ends them after their time; a change by hand always wins. Off by default (Settings > Heat by itself).
  * The page shows the outside temperature, each seat and the wheel (what the car says and what Teplo did), the last
- * notes, and two buttons: Heat now (the settings' levels, whatever the temperature) and Stop.
+ * notes, and two buttons: Heat now (the settings' levels, whatever the temperature) and Stop. The Log button turns it
+ * to the log: the car link, the log's key lines or all of it, and the log as QR codes for a phone.
  *
  * heat.js decides (pure), car.js reads the car and sends the only two requests it permits, journal.js keeps the
- * switch-off's time, page.js draws.
+ * switch-off's time, page.js draws, logview.js draws the log and qrphone.js makes its codes.
  */
+const fs = require('fs');
 const os = require('os');
+const path = require('path');
 const mgu = require('./kit/mgu');
 const H = require('./heat');
-const { Car, describe } = require('./car');
+const { Car, describe, IF } = require('./car');
 const { Journal } = require('./journal');
 const Page = require('./page');
+const LogView = require('./logview');
+const QR = require('./qrphone');
 
 const TICK_MS = 1000;
+const LOG_BYTES = 96 * 1024;            // the log page reads the file's last this many bytes
+const LOG_READ_MS = 2000;               // and again at most this often while it shows
+
+/** The file's last n bytes from a whole line on ('' when there is no file). */
+function tail(file, n) {
+    try {
+        const fd = fs.openSync(file, 'r'), st = fs.fstatSync(fd), k = Math.min(st.size, n), buf = Buffer.alloc(k);
+        fs.readSync(fd, buf, 0, k, st.size - k);
+        fs.closeSync(fd);
+        const s = buf.toString('utf8');
+        return k < st.size ? s.slice(s.indexOf('\n') + 1) : s;
+    } catch (e) { return ''; }
+}
 
 /** The app's core: built once (the background, or the first start when there is none). */
 async function core(bg) {
@@ -72,7 +90,7 @@ async function core(bg) {
         },
         view() {
             const now = Date.now(), s = car.snapshot();
-            return Object.assign(plan.view(now, s), { cfg: cfg(), subs: Object.assign({}, car.subs), cabinRaw: s.cabinRaw, version: bg.spec && bg.spec.version });
+            return Object.assign(plan.view(now, s), { cfg: cfg(), subs: Object.assign({}, car.subs), raw: car.raw, cabinRaw: s.cabinRaw, version: bg.spec && bg.spec.version });
         },
     };
 }
@@ -83,15 +101,35 @@ mgu.run({
         const { ui, log } = ctx;
         const app = ctx.background || await core(ctx);
         ctx.teplo = app;                // the bench's handle; nothing on the car reads it
-        let drawPending = false;
+        let drawPending = false, showLog = false, logRead = { at: 0, entries: [] };
+        const logFile = path.join(ctx.dataDir, ctx.spec.id + '.log'), appName = ctx.spec.id + ' ' + ctx.spec.version;
         const actions = { heat: () => app.act('heat'), stop: () => app.act('stop') };
+        const logPage = LogView.controller({
+            qrPages(size) { const p = QR.build(logFile, size, appName); log.info('log page: ' + p.length + ' QR codes for the phone (' + size + ')'); return p; },
+            qrEncode: (text, size) => QR.encode(text, size),
+            close() { showLog = false; },
+            changed() { kick(); },
+        });
         ui.onClick('BTN_HEAT', actions.heat);
         ui.onClick('BTN_STOP', actions.stop);
+        ui.onClick('BTN_LOG', () => {
+            showLog = !showLog;
+            if (showLog) { logPage.open(); logRead.at = 0; log.info('log page opened'); }
+            kick();
+        });
+        ctx.teploPage = { log: () => showLog, logPage: logPage };          // the bench's handle
 
+        function logEntries() {
+            if (Date.now() - logRead.at > LOG_READ_MS) logRead = { at: Date.now(), entries: LogView.parse(tail(logFile, LOG_BYTES)) };
+            return logRead.entries;
+        }
         async function render() {
             drawPending = false;
-            const t = ctx.theme(), cv = ctx.canvas(1600, 520).clear(t.bg);
-            Page.draw(cv, t, app.view(), actions, Date.now());
+            const t = ctx.theme(), cv = ctx.canvas(1600, 520).clear(t.bg), v = app.view();
+            if (showLog) {
+                const links = Object.keys(IF).map((k) => [IF[k].split('.').pop(), v.subs[IF[k]]]);
+                logPage.draw(cv, t, { entries: logEntries(), links: links, raw: v.raw, now: Date.now() });
+            } else Page.draw(cv, t, v, actions, Date.now());
             await ui.image('MAIN_GFX', cv);
         }
         function kick() { if (!drawPending) { drawPending = true; setImmediate(() => { if (loop) loop.kick(); else render().catch(() => null); }); } }

@@ -12,11 +12,11 @@ test('docs/demo/index.html is what tools/make_demo.js builds now (run it after c
     assert.ok(fs.readFileSync(D.OUT, 'utf8') === D.build(), 'docs/demo/index.html is stale: node tools/make_demo.js');
 });
 
-test('the demo\'s script parses, inlines heat.js, car.js and page.js unchanged, and carries every setting', () => {
+test('the demo\'s script parses, inlines heat.js, car.js, page.js and logview.js unchanged, and carries every setting', () => {
     const html = D.build();
     const js = html.split('<script>')[1].split('</script>')[0];
     new vm.Script(js);                                                   // throws on a syntax error
-    ['heat.js', 'car.js', 'page.js'].forEach((f) => {
+    ['heat.js', 'car.js', 'page.js', 'logview.js'].forEach((f) => {
         const src = fs.readFileSync(require('path').join(__dirname, '..', 'apps', 'teplo', f), 'utf8');
         assert.ok(js.indexOf(src) >= 0, f + ' is not in the demo as it is');
     });
