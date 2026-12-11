@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Teplo demo</title>
-<meta name="claude:search" content="An interactive demo of Teplo 0.1.1, an mgu Store app for a BMW with iDrive 7 that turns on the seat and steering-wheel heating at a cold start. The app's own page and plan run in the browser beside a simulated car: outside temperature, start and switch-off, the heating buttons by hand, the app's settings, and the requests it would send.">
+<meta name="claude:search" content="An interactive demo of Teplo 0.2.0, an mgu Store app for a BMW with iDrive 7 that turns on the seat and steering-wheel heating at a cold start. The app's own page and plan run in the browser beside a simulated car: outside temperature, start and switch-off, the heating buttons by hand, the app's settings, and the requests it would send.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -42,6 +42,7 @@ canvas#scr{display:block;width:100%;height:auto;aspect-ratio:1600/468;cursor:poi
 .hmi button{flex:1;border:0;border-radius:0;background:none;color:#d9dee6;font:500 17px Ubuntu,sans-serif;height:46px}
 .hmi button:hover{background:#ffffff12}
 .hint{color:var(--dim);font-size:13px;margin:10px 4px 0}
+.hint b{color:#c6cfdb}
 .grid{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:16px;align-items:start}
 @media (max-width:1060px){.grid{grid-template-columns:1fr 1fr}.grid .log{grid-column:1/-1}}
 @media (max-width:700px){.grid{grid-template-columns:1fr}}
@@ -86,9 +87,9 @@ input[type=range]{width:100%;accent-color:var(--warm)}
   <span class="stripe"></span>
   <h1>Teplo</h1>
   <p class="lede">Подогрев сидений и руля при холодном старте, для BMW с iDrive 7. Ниже экран iDrive: страницу
-  рисует <b>код самого приложения</b> (план <code>heat.js</code> и страница <code>page.js</code>, версия 0.1.1). Под ним
+  рисует <b>код самого приложения</b> (план <code>heat.js</code> и страница <code>page.js</code>, версия 0.2.0). Под ним
   машина-симулятор, настройки Teplo и запросы, которые он отправил бы машине. Настоящей машины здесь нет.</p>
-  <div class="chips"><span class="chip">Teplo 0.1.1</span><span class="chip warn">на машине ещё не проверено</span><span class="chip">время в демо идёт быстрее</span></div>
+  <div class="chips"><span class="chip">Teplo 0.2.0</span><span class="chip warn">на машине ещё не проверено</span><span class="chip">время в демо идёт быстрее</span></div>
 </header>
 
 <section class="band scen" aria-label="Сценарии">
@@ -108,7 +109,9 @@ input[type=range]{width:100%;accent-color:var(--warm)}
       <div class="hmi" id="hmi"></div>
     </div>
   </div>
-  <p class="hint">HEAT NOW и STOP на экране нажимаются, как на сенсорном экране машины; те же кнопки в полосе под ним.</p>
+  <p class="hint">HEAT NOW и STOP на экране нажимаются, как на сенсорном экране машины; те же кнопки в полосе под ним.
+  <b>Log</b> открывает лог приложения: связь с машиной, первые значения от неё, ключевые строки или весь лог.
+  QR-коды для телефона делаются из файла лога в машине, в демо их нет.</p>
 </section>
 
 <section class="band grid" style="padding-top:0">
@@ -147,7 +150,8 @@ input[type=range]{width:100%;accent-color:var(--warm)}
 </section>
 
 <footer class="band foot">
-  <p><b>Что здесь настоящее:</b> решение, когда, что и сколько греть (<code>heat.js</code>), страница на экране (<code>page.js</code>),
+  <p><b>Что здесь настоящее:</b> решение, когда, что и сколько греть (<code>heat.js</code>), страница на экране (<code>page.js</code>)
+  и страница лога (<code>logview.js</code>),
   проверка запроса и его содержимое (<code>car.js</code>: <code>permitted()</code>, <code>seatValue()</code>, <code>wheelValue()</code>)
   вставлены сюда из приложения без изменений. <b>Что смоделировано:</b> машина, её состояния, температура и то, как быстро она
   отвечает. Запросы идут в климат-сервисы головного устройства, как из климат-меню iDrive; диагностики нет.</p>
@@ -155,7 +159,7 @@ input[type=range]{width:100%;accent-color:var(--warm)}
 
 <script>
 'use strict';
-const APP = {"version":"0.1.1","settings":[{"key":"auto","label":"Heat by itself when the car starts cold","type":"bool","default":false},{"key":"seatsBelow","label":"Seats: heat when it is colder outside than","type":"choice","default":"5","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"driver","label":"Driver seat","type":"choice","default":"auto","options":[["auto","By the temperature (auto levels)"],["1","Level 1"],["2","Level 2"],["3","Level 3"],["off","Off"]]},{"key":"passenger","label":"Passenger seat","type":"choice","default":"off","options":[["auto","By the temperature (auto levels)"],["1","Level 1"],["2","Level 2"],["3","Level 3"],["off","Off"]]},{"key":"l2Below","label":"Auto levels: level 2 below","type":"choice","default":"0","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"l3Below","label":"Auto levels: level 3 below","type":"choice","default":"-10","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"seatMin","label":"Seats at that level for","type":"choice","default":"10","options":[["5","5 min"],["10","10 min"],["15","15 min"],["20","20 min"],["30","30 min"],["drive","The whole drive"]]},{"key":"seatThen","label":"Then the seats","type":"choice","default":"one","options":[["one","Go down to level 1"],["off","Switch off"],["keep","Stay as they are"]]},{"key":"wheel","label":"Steering wheel heating","type":"bool","default":true},{"key":"wheelBelow","label":"Steering wheel: heat when it is colder outside than","type":"choice","default":"5","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"wheelMin","label":"Steering wheel on for","type":"choice","default":"15","options":[["5","5 min"],["10","10 min"],["15","15 min"],["20","20 min"],["30","30 min"],["drive","The whole drive"]]},{"key":"offMin","label":"Heat again after the car was off at least","type":"choice","default":"15","options":[["0","Every start"],["5","5 min"],["15","15 min"],["30","30 min"],["60","1 hour"],["120","2 hours"]]}],"buttons":[["BTN_HEAT","Heat now"],["BTN_STOP","Stop"],["BTN_SETTINGS","Settings"]]};
+const APP = {"version":"0.2.0","settings":[{"key":"auto","label":"Heat by itself when the car starts cold","type":"bool","default":false},{"key":"seatsBelow","label":"Seats: heat when it is colder outside than","type":"choice","default":"5","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"driver","label":"Driver seat","type":"choice","default":"auto","options":[["auto","By the temperature (auto levels)"],["1","Level 1"],["2","Level 2"],["3","Level 3"],["off","Off"]]},{"key":"passenger","label":"Passenger seat","type":"choice","default":"off","options":[["auto","By the temperature (auto levels)"],["1","Level 1"],["2","Level 2"],["3","Level 3"],["off","Off"]]},{"key":"l2Below","label":"Auto levels: level 2 below","type":"choice","default":"0","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"l3Below","label":"Auto levels: level 3 below","type":"choice","default":"-10","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"seatMin","label":"Seats at that level for","type":"choice","default":"10","options":[["5","5 min"],["10","10 min"],["15","15 min"],["20","20 min"],["30","30 min"],["drive","The whole drive"]]},{"key":"seatThen","label":"Then the seats","type":"choice","default":"one","options":[["one","Go down to level 1"],["off","Switch off"],["keep","Stay as they are"]]},{"key":"wheel","label":"Steering wheel heating","type":"bool","default":true},{"key":"wheelBelow","label":"Steering wheel: heat when it is colder outside than","type":"choice","default":"5","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"wheelMin","label":"Steering wheel on for","type":"choice","default":"15","options":[["5","5 min"],["10","10 min"],["15","15 min"],["20","20 min"],["30","30 min"],["drive","The whole drive"]]},{"key":"offMin","label":"Heat again after the car was off at least","type":"choice","default":"15","options":[["0","Every start"],["5","5 min"],["15","15 min"],["30","30 min"],["60","1 hour"],["120","2 hours"]]}],"buttons":[["BTN_HEAT","Heat now"],["BTN_STOP","Stop"],["BTN_LOG","Log"],["BTN_SETTINGS","Settings"]]};
 const THEME = {"bg":"#04060a","text":"#f4f7fb","dim":"#8a95a6"};
 const MODS = {};
 function def(name, body) {
@@ -843,7 +847,215 @@ function draw(cv, t, v, a, now) {
 module.exports = { draw, teploLine };
 
 });
-const H = MODS['./heat'], C = MODS['./car'], Page = MODS['./page'];
+// ---- apps/teplo/logview.js (unchanged) ----
+def("./logview", function (module, exports, require) {
+'use strict';
+/**
+ * logview.js - Teplo's log on its page (the Log button on the HMI bar): what Teplo saw of the car and what it did, for
+ * the first runs on the car, read on the screen or sent from a phone as QR codes.
+ *
+ *   left:   the car link: each service Teplo watches (ok, or why not) and the first values the car sent; QR FOR PHONE,
+ *           BACK
+ *   right:  the log, newest first, a page at a time: key lines (the start, the services, raw values, requests and the
+ *           car's answers, the plan's notes, warnings and errors) or all of it; NEWER / OLDER
+ *   QR:     the log as codes a phone's camera reads (qrphone.js makes them), a page at a time, three sizes
+ *
+ *   parse(text)            the log file's text -> [{ at, level, text, key, n }] oldest first (repeats folded into n)
+ *   controller(io)         the page's state and actions: io { qrPages(size) -> [text] | null, qrEncode(text, size),
+ *                          close(), changed() } -> { st, actions, open(), draw(cv, t, d) }
+ *   draw(cv, t, st, d, a)  d { entries, links: [[name, state]], raw: { signal: [json] }, now }
+ *
+ * No require: drawing only, with the calls the kit's recorder takes (the web demo runs it too). main.js reads the file.
+ */
+
+const WARM = '#ff7a1a', WARN = '#ffb020', OK = '#38d27a';
+const CARD = [[0, '#141a24'], [1, '#0a0e15']];
+const L = { literal: true };
+const PER_PAGE = 12;
+const NOISE = /^(loop MAIN|display: \d|first frame)/;
+const KEY = /^(Teplo \S+ started|watch |raw |request|plan: |tick: |log page)/;
+// the first values worth a look on the first run, in the card's order: [signal, what it is]
+const FIRST = [['VehicleCondition', 'Car state'], ['ExteriorTemperature', 'Outside'], ['statusSeatHeatingDR', 'Driver seat'],
+    ['statusSeatHeatingPS', 'Passenger seat'], ['heatingState', 'Wheel']];
+const SIZE_NAME = { large: 'Large', medium: 'Medium', small: 'Small' };
+const SIZE_ORDER = ['medium', 'large', 'small'];
+
+/** The log file's lines (the kit writes "<ISO time> <LEVEL> <text>"), oldest first; frame-rate and SDK chatter left out. */
+function parse(text) {
+    const out = [];
+    String(text || '').split('\n').forEach((l) => {
+        const m = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z) (\w+) (.*)$/.exec(l);
+        if (!m) return;
+        const level = m[2], msg = m[3];
+        if (NOISE.test(msg) || (/^SDK_/.test(level) && level !== 'SDK_ERROR')) return;
+        const last = out[out.length - 1];
+        if (last && last.text === msg && last.level === level) { last.n++; last.at = Date.parse(m[1]); return; }
+        out.push({ at: Date.parse(m[1]), level: level, text: msg, n: 1,
+            key: level === 'WARN' || level === 'ERROR' || level === 'SDK_ERROR' || KEY.test(msg) });
+    });
+    return out;
+}
+
+function hms(ms) { const d = new Date(ms), p = (n) => (n < 10 ? '0' : '') + n; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+
+function fit(cv, s, size, w, opts) {
+    const o = opts || L;
+    if (cv.textWidth(s, size, o) <= w) return s;
+    let a = s;
+    while (a.length > 2 && cv.textWidth(a + '...', size, o) > w) a = a.slice(0, -1);
+    return a + '...';
+}
+
+function tap(cv, x, y, w, h, run, key, r) { if (typeof cv.target === 'function') cv.target(x, y, w, h, run, key, r); }
+
+function card(cv, x, y, w, h, title, t) {
+    cv.card(x, y, w, h, 12, CARD);
+    cv.strokeRoundRect(x, y, w, h, 12, 1, '#ffffff14');
+    if (title) cv.text(title.toUpperCase(), x + 20, y + 32, 16, t.dim, { font: 'bold', spacing: 1.2, literal: true });
+}
+
+function button(cv, t, x, y, w, h, label, run, primary, off) {
+    if (primary && !off) cv.card(x, y, w, h, 10, [[0, '#ff8a33'], [1, '#d4520a']]);
+    else cv.roundRect(x, y, w, h, 10, off ? '#ffffff06' : '#ffffff12');
+    cv.strokeRoundRect(x, y, w, h, 10, 1, primary && !off ? '#ffffff60' : off ? '#ffffff14' : '#ffffff38');
+    cv.text(label, x + w / 2, y + h / 2 + 8, 21, off ? '#ffffff40' : primary ? '#ffffff' : t.text, { align: 'center', font: 'bold', spacing: 0.6, literal: true });
+    if (!off) tap(cv, x, y, w, h, run, label, 10);
+}
+
+function chip(cv, t, x, y, w, label, on, run) {
+    cv.roundRect(x, y, w, 36, 8, on ? '#ff7a1a2a' : '#ffffff0c');
+    if (on) cv.strokeRoundRect(x, y, w, 36, 8, 1, '#ff7a1a88');
+    cv.text(label, x + w / 2, y + 24, 15, on ? '#ffd0a8' : t.dim, { align: 'center', font: 'bold', spacing: 1, literal: true });
+    tap(cv, x, y, w, 36, run, label, 8);
+}
+
+/** A code with its quiet zone, centred on cx from y, at most box px a side; whole device pixels a module. */
+function drawQr(cv, q, cx, y, box) {
+    const sc = cv.textScale || 1, n = q.size + 8, dev = Math.max(1, Math.floor(box * sc / n)), side = dev * n / sc;
+    const ox = Math.round((cx - side / 2) * sc), oy = Math.round(y * sc);
+    const at = (o, k) => (o + k * dev) / sc;
+    cv.fillRect(at(ox, 0), at(oy, 0), side, side, '#ffffff');
+    for (let yy = 0; yy < q.size; yy++) {
+        for (let xx = 0; xx < q.size;) {
+            if (!q.get(xx, yy)) { xx++; continue; }
+            let e = xx;
+            while (e < q.size && q.get(e, yy)) e++;
+            cv.fillRect(at(ox, xx + 4), at(oy, yy + 4), (e - xx) * dev / sc, dev / sc, '#000000');
+            xx = e;
+        }
+    }
+    return side;
+}
+
+/** The lines the right card shows: key lines or all, newest first, cut into pages. */
+function listed(st, entries) {
+    const all = (entries || []).filter((e) => st.filter === 'all' || e.key).slice().reverse();
+    const pages = Math.max(1, Math.ceil(all.length / PER_PAGE));
+    st.page = Math.max(0, Math.min(st.page, pages - 1));
+    return { all: all, pages: pages, rows: all.slice(st.page * PER_PAGE, (st.page + 1) * PER_PAGE) };
+}
+
+function drawLines(cv, t, st, d, a) {
+    /* ---------- left: the car link ---------- */
+    card(cv, 24, 56, 452, 444, 'Car link', t);
+    const links = d.links || [];
+    if (!links.length) cv.text('Not watched yet', 44, 130, 18, t.dim, L);
+    links.forEach((l, i) => {
+        const y = 124 + i * 28, ok = l[1] === 'ok';
+        cv.circle(52, y - 6, 6, ok ? OK : l[1] ? WARN : '#ffffff30');
+        cv.text(l[0], 68, y, 18, t.text, L);
+        cv.text(fit(cv, l[1] || 'not watched yet', 16, 190), 456, y, 16, ok ? t.dim : WARN, { align: 'right', literal: true });
+    });
+    cv.text('FIRST VALUES FROM THE CAR', 44, 280, 14, t.dim, { font: 'bold', spacing: 1, literal: true });
+    const raw = d.raw || {};
+    FIRST.forEach((f, i) => {
+        const y = 308 + i * 22, v = raw[f[0]] && raw[f[0]][0];
+        cv.text(f[1], 44, y, 15, t.dim, L);
+        cv.text(fit(cv, v || 'nothing yet', 15, 300), 156, y, 15, v ? t.text : '#ffffff40', L);
+    });
+    button(cv, t, 44, 420, 256, 64, 'QR FOR PHONE', a.qr, true);
+    button(cv, t, 312, 420, 144, 64, 'BACK', a.back, false);
+
+    /* ---------- right: the log ---------- */
+    card(cv, 500, 56, 1080, 444, 'Log', t);
+    const l = listed(st, d.entries);
+    const from = l.all.length ? st.page * PER_PAGE + 1 : 0, to = Math.min(l.all.length, (st.page + 1) * PER_PAGE);
+    cv.text(l.all.length ? from + '-' + to + ' of ' + l.all.length + ', newest first' : '', 580, 88, 16, t.dim, L);
+    chip(cv, t, 1290, 62, 170, 'KEY LINES', st.filter !== 'all', () => a.filter('key'));
+    chip(cv, t, 1470, 62, 90, 'ALL', st.filter === 'all', () => a.filter('all'));
+    if (!l.rows.length) cv.text(st.filter === 'all' ? 'The log is empty' : 'No key lines yet: Teplo has not started on this head unit', 520, 140, 18, t.dim, L);
+    l.rows.forEach((e, i) => {
+        const y = 128 + i * 25, bad = e.level !== 'INFO' && e.level !== 'DEBUG';
+        const c = bad ? WARN : /^request/.test(e.text) ? WARM : e.key ? t.text : t.dim;
+        cv.text(hms(e.at), 520, y, 15, t.dim, { font: 'bold', literal: true });
+        const text = (bad ? e.level + ' ' : '') + e.text + (e.n > 1 ? '  (x' + e.n + ')' : '');
+        cv.text(fit(cv, text, 17, 960), 600, y, 17, c, L);
+    });
+    button(cv, t, 520, 436, 200, 52, 'NEWER', a.newer, false, st.page === 0);
+    button(cv, t, 732, 436, 200, 52, 'OLDER', a.older, false, st.page >= l.pages - 1);
+    cv.text('Page ' + (st.page + 1) + ' of ' + l.pages, 1560, 470, 16, t.dim, { align: 'right', literal: true });
+}
+
+function drawQrPage(cv, t, st, a) {
+    const q = st.qr;
+    if (q.code) drawQr(cv, q.code, 262, 56, 444);
+    else {
+        cv.roundRect(40, 56, 444, 444, 12, '#ffffff08');
+        cv.text('No code', 262, 270, 24, t.dim, { align: 'center', font: 'bold', literal: true });
+    }
+    card(cv, 500, 56, 1080, 444, 'Log for the phone', t);
+    cv.text(q.list ? 'Page ' + (q.page + 1) + ' of ' + q.list.length : 'No codes', 520, 140, 32, t.text, { font: 'bold', literal: true });
+    const lines = q.note ? [q.note] : ['Point the phone\'s camera at the code, tap its text and copy it.',
+        'Paste every page into the chat or an issue. Page 1 has the newest lines.',
+        'Every page reads on its own; tools/qrlog_decode.js puts them together.'];
+    lines.forEach((s, i) => cv.text(fit(cv, s, 20, 1020), 520, 186 + i * 30, 20, q.note ? WARN : t.dim, L));
+    const has = !!(q.list && q.list.length);
+    button(cv, t, 520, 300, 240, 64, 'PREVIOUS', a.qrPrev, false, !has || q.page === 0);
+    button(cv, t, 772, 300, 240, 64, 'NEXT', a.qrNext, true, !has || q.page >= q.list.length - 1);
+    button(cv, t, 1024, 300, 300, 64, 'SIZE: ' + SIZE_NAME[q.size].toUpperCase(), a.qrSize, false, !has && !q.note);
+    button(cv, t, 520, 384, 240, 64, 'BACK', a.back, false);
+    cv.text(q.size === 'large' ? 'Large: easiest to scan, more pages.' : q.size === 'small' ? 'Small: more text a code, hold the phone steady.'
+        : 'Too hard to scan? Try Size: Large.', 1560, 470, 16, t.dim, { align: 'right', literal: true });
+}
+
+/** The Log page as main.js shows it: the lines, or the phone's codes. */
+function draw(cv, t, st, d, a) { if (st.mode === 'qr') drawQrPage(cv, t, st, a); else drawLines(cv, t, st, d, a); }
+
+/** The page's state and actions; io makes the codes and is told of every change (to draw again). */
+function controller(io) {
+    const st = { mode: 'lines', filter: 'key', page: 0, qr: { size: 'medium', page: 0, list: null, code: null, note: '' } };
+    const q = st.qr;
+    function load() {
+        q.page = 0; q.code = null; q.note = '';
+        try { q.list = io.qrPages ? io.qrPages(q.size) : null; } catch (e) { q.list = null; q.note = 'Could not make the codes: ' + (e && e.message || e); }
+        if (!q.list && !q.note) q.note = 'No codes here: they are made from the log file on the car.';
+    }
+    function code() {
+        if (q.code || !q.list || !q.list.length || !io.qrEncode) return;
+        try { q.code = io.qrEncode(q.list[q.page], q.size); } catch (e) { q.list = null; q.note = 'Could not draw the code: ' + (e && e.message || e); }
+    }
+    const done = (fn) => function () { fn.apply(null, arguments); if (io.changed) io.changed(); };
+    const actions = {
+        back: done(() => { if (st.mode === 'qr') st.mode = 'lines'; else if (io.close) io.close(); }),
+        qr: done(() => { st.mode = 'qr'; load(); }),
+        filter: done((f) => { st.filter = f; st.page = 0; }),
+        older: done(() => { st.page++; }),
+        newer: done(() => { st.page = Math.max(0, st.page - 1); }),
+        qrPrev: done(() => { if (q.page > 0) { q.page--; q.code = null; } }),
+        qrNext: done(() => { if (q.list && q.page < q.list.length - 1) { q.page++; q.code = null; } }),
+        qrSize: done(() => { q.size = SIZE_ORDER[(SIZE_ORDER.indexOf(q.size) + 1) % SIZE_ORDER.length]; load(); }),
+    };
+    return {
+        st: st, actions: actions,
+        open() { st.mode = 'lines'; st.page = 0; },
+        draw(cv, t, d) { if (st.mode === 'qr') code(); draw(cv, t, st, d, actions); },
+    };
+}
+
+module.exports = { parse, controller, draw, drawQr, listed, PER_PAGE, KEY, FIRST };
+
+});
+const H = MODS['./heat'], C = MODS['./car'], Page = MODS['./page'], LogView = MODS['./logview'];
 
 /* ---------------- the kit's canvas calls over a browser canvas ---------------- */
 const TOP = 44;                                     // the kit canvas is 1600 x 520; the car shows y 44..512
@@ -898,7 +1110,24 @@ class Cv {
 /* ---------------- the simulated car ---------------- */
 const COND = { 5: 'WOHNEN: выключена', 7: 'PRUEFEN: зажигание', 8: 'FAHRBEREITSCHAFT_HERSTELLEN: заводится', 10: 'FAHREN: готова ехать', 12: 'FAHRBEREITSCHAFT_BEENDEN: выключается' };
 const SIDE = { DR: 'водительское', PS: 'пассажирское' };
-let S, plan, settings, log, dirty = true;
+let S, plan, settings, log, appLog, raws, showLog = false, dirty = true;
+/* the app's own log, as the kit writes it ("<ISO time> <LEVEL> <text>"), for the Log page */
+function alog(level, msg) { appLog.push(new Date(S.now).toISOString() + ' ' + level + ' ' + msg); if (appLog.length > 400) appLog.shift(); }
+/* car.js's raw lines: each signal's first few distinct values (in the shapes car.js decodes) */
+function seen(name, v) {
+    const r = raws[name] || (raws[name] = []), j = JSON.stringify(v);
+    if (r.length < 6 && r.indexOf(j) < 0) { r.push(j); alog('INFO', 'raw ' + name + ': ' + j); }
+}
+function seenAll() {
+    seen('VehicleCondition', { statusConditionVehicle: S.cond });
+    if (!S.noTemp) seen('ExteriorTemperature', { temperatureExterior: Math.round((S.outside + 40) * 2) });
+    if (S.sends) {
+        seen('statusSeatHeatingDR', { statusSeatHeaterDR: S.seats.DR });
+        seen('statusSeatHeatingPS', { statusSeatHeaterPS: S.seats.PS });
+        seen('heatingState', { heating: S.wheel, functionalityCoded: true });
+    }
+}
+const logPage = LogView.controller({ close() { showLog = false; }, changed() { dirty = true; } });
 
 function morning() { const d = new Date(); d.setHours(7, 40, 0, 0); return d.getTime(); }
 /** From now to the next 07:40 at least an hour away: a night parked. */
@@ -909,7 +1138,10 @@ function fresh() {
     plan = new H.Plan({ uptimeS: 3600, offAt: 0 });          // the head unit up an hour, no switch-off seen yet
     settings = {};
     APP.settings.forEach((s) => { settings[s.key] = s.default; });
-    log = [];
+    log = []; appLog = []; raws = {};
+    alog('INFO', 'Teplo ' + APP.version + ' started: head unit up 3600 s, automatic heating off, last switch-off not known');
+    Object.keys(C.IF).forEach((k) => alog('INFO', 'watch ' + C.IF[k].split('.').pop() + ': ok'));
+    seenAll();
     add('car', 'Машина выключена, снаружи ' + H.degrees(S.outside) + '. Teplo ждёт следующего старта.');
 }
 function cfg() { return H.config((k) => settings[k]); }
@@ -924,7 +1156,9 @@ function setCond(c) { if (S.cond === c) return; S.cond = c; S.condAt = S.now; di
 
 /* what main.js does once a second, with the demo car in place of car.js's signals */
 function send(r) {
-    if (!C.permitted(r)) { add('req', 'не разрешено: ' + JSON.stringify(r)); plan.failed(S.now, r.kind === 'wheel' ? 'SW' : r.side, 'not permitted'); return; }
+    if (!C.permitted(r)) { add('req', 'не разрешено: ' + JSON.stringify(r)); alog('WARN', 'request ' + JSON.stringify(r) + ' failed: not permitted'); plan.failed(S.now, r.kind === 'wheel' ? 'SW' : r.side, 'not permitted'); return; }
+    alog('INFO', 'request: ' + C.describe(r));
+    alog('INFO', 'request ' + C.describe(r) + ': ' + (r.kind === 'seat' ? 'taken by the climate service' : 'answered (the demo car)'));
     const call = r.kind === 'seat'
         ? 'Climate.' + C.SEAT_FIELD + ' = ' + JSON.stringify(C.seatValue(r.side, r.level), null, 2)
         : 'SteeringWheelClimate.' + C.WHEEL_METHOD + '(' + JSON.stringify(C.wheelValue(r.on)) + ')';
@@ -935,7 +1169,7 @@ function send(r) {
         dirty = true;
     });
 }
-function flush() { plan.drain().forEach((n) => add('plan', n)); }
+function flush() { plan.drain().forEach((n) => { add('plan', n); alog('INFO', 'plan: ' + n); }); }
 function tick() {
     const out = plan.step(S.now, snap(), cfg());
     out.requests.forEach(send);
@@ -946,6 +1180,7 @@ function second(dt) {
     const due = S.events.filter((e) => e.at <= S.now);
     S.events = S.events.filter((e) => e.at > S.now);
     due.sort((a, b) => a.at - b.at).forEach((e) => e.fn());
+    seenAll();
     tick();
 }
 function skip(ms) { const step = S.cond === 5 && ms > 600000 ? 60000 : 1000; for (let t = 0; t < ms; t += step) second(step); dirty = true; }
@@ -1075,7 +1310,10 @@ function renderLog() {
 function drawScreen() {
     const v = Object.assign(plan.view(S.now, snap()), { cfg: cfg(), version: APP.version });
     scr.begin(THEME.bg);
-    Page.draw(scr, THEME, v, { heat: () => act('heat'), stop: () => act('stop') }, S.now);
+    if (showLog) {
+        const links = Object.keys(C.IF).map((k) => [C.IF[k].split('.').pop(), 'ok']);
+        logPage.draw(scr, THEME, { entries: LogView.parse(appLog.join('\n')), links: links, raw: raws, now: S.now });
+    } else Page.draw(scr, THEME, v, { heat: () => act('heat'), stop: () => act('stop') }, S.now);
 }
 
 function wire() {
@@ -1098,6 +1336,7 @@ function wire() {
         el.addEventListener('click', () => {
             if (b[0] === 'BTN_HEAT') act('heat');
             else if (b[0] === 'BTN_STOP') act('stop');
+            else if (b[0] === 'BTN_LOG') { showLog = !showLog; if (showLog) { logPage.open(); alog('INFO', 'log page opened'); } dirty = true; }
             else { $('set').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         });
         hmi.appendChild(el);

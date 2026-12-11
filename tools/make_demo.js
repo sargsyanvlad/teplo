@@ -2,7 +2,7 @@
 'use strict';
 // make_demo.js: builds docs/demo/index.html, Teplo in a browser, from tools/demo_template.html with the app's own plan
 // (apps/teplo/heat.js), the car link (car.js: the page uses only its gate and the requests' values, permitted(),
-// seatValue(), wheelValue(), describe()) and page (page.js), unchanged, plus app.json's settings and buttons and the
+// seatValue(), wheelValue(), describe()), page (page.js) and log page (logview.js), unchanged, plus app.json's settings and buttons and the
 // kit theme's colours. The page runs them beside a simulated car: no server, no car.
 //
 //   node tools/make_demo.js                    writes docs/demo/index.html
@@ -15,7 +15,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'docs', 'demo', 'index.html');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
-const MODULES = [['./heat', 'apps/teplo/heat.js'], ['./car', 'apps/teplo/car.js'], ['./page', 'apps/teplo/page.js']];
+const MODULES = [['./heat', 'apps/teplo/heat.js'], ['./car', 'apps/teplo/car.js'], ['./page', 'apps/teplo/page.js'], ['./logview', 'apps/teplo/logview.js']];
 
 function build() {
     const app = JSON.parse(read('apps/teplo/app.json'));

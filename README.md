@@ -1,6 +1,6 @@
 # Teplo
 
-> **Status: 0.1.1, not verified on a car.** Built and tested on the bench only. The steps for the first run on the car
+> **Status: 0.2.0, not verified on a car.** Built and tested on the bench only. The steps for the first run on the car
 > are in [docs/TEST_PLAN.ru.md](docs/TEST_PLAN.ru.md).
 
 An mgu Store app for a BMW with iDrive 7 (MGU): the seats' and the steering wheel's heating by itself at a cold
@@ -15,6 +15,9 @@ start. Unofficial hobby project, not affiliated with BMW AG.
   no heating again after a short stop (15 min, editable).
 - **The page**: the outside temperature, each seat and the wheel (what the car says, what Teplo did, the minutes
   left), the last notes, **Heat now** and **Stop**.
+- **The log** (the **Log** button): which of the car's services Teplo reaches and the first values they sent, the
+  log's key lines (requests and the car's answers, the plan's decisions, warnings) or all of it, and the log as QR
+  codes a phone's camera reads as text: paste it into a chat, `node tools/qrlog_decode.js` puts it back together.
 
 ## Demo
 
@@ -34,5 +37,6 @@ and `NOTICE` for where the facts come from.
 ```
 node test/run_all.js
 node tools/preview.js      # preview/*.png: the page in four states
-node tools/make_demo.js    # docs/demo/index.html, after changing heat.js, car.js, page.js, app.json or the template
+node tools/make_demo.js    # docs/demo/index.html, after changing heat.js, car.js, page.js, logview.js, app.json or the template
+pbpaste | node tools/qrlog_decode.js   # the log's QR codes, as a phone copied them, back into the log
 ```

@@ -8,6 +8,10 @@ kit/
   the kit's own bakes of the Ubuntu font family (Ubuntu Font Licence 1.0), Barlow and Noto Sans (SIL OFL 1.1; their
   licence texts sit beside them).
 
+apps/teplo/qrphone.js, tools/qrlog_decode.js
+  Adapted from the Ogni app (MIT, the same authors): the log as Base64 text in QR codes, so a phone's camera reads
+  and copies it.
+
 Facts, not code
   The names of the head unit's climate interfaces, fields and method Teplo reads and asks, and their value shapes
   (Climate.statusSeatHeatingDR / PS and operationStratificationSeatHeating with its STUFE_n / KEINE_AKTION stages,
