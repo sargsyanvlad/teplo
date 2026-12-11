@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "id": "teplo",
+      "kind": "app",
+      "title": "Teplo",
+      "version": "0.1.0",
+      "path": "apps/teplo",
+      "icon": "icon.png",
+      "mguHmi": [
+        "ID7"
+      ],
+      "build": {
+        "python": "kit/tools/build.py",
+        "args": [
+          "{id}"
+        ],
+        "sdk": "oap-sdk",
+        "output": "dist/{id}@{version}.tgz"
+      }
+    }
+  ]
+}

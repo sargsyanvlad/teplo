@@ -1,0 +1,455 @@
+{
+  "id": "teplo",
+  "title": "Teplo",
+  "description": "Seat and steering-wheel heating by itself at a cold start: levels by the outside temperature, a time, then lower; a change by hand always wins. Off until turned on in Settings.",
+  "version": "0.1.0",
+  "vendor": "custom",
+  "loggingId": "TPL1",
+  "iconGlyph": "TP",
+  "mguHmi": [
+    "ID7"
+  ],
+  "cpuLimit": 30,
+  "autostart": true,
+  "signals": {
+    "de.bmw.infrastructure.VehicleCondition": {
+      "VehicleCondition": "s"
+    },
+    "de.bmw.infrastructure.EnvironmentalInformation": {
+      "_optional": "the outside temperature: without it no automatic heating (Heat now still works)",
+      "ExteriorTemperature": "rs"
+    },
+    "de.bmw.infotainment.climate.Climate": {
+      "_optional": "the seats: their levels and the request for a level",
+      "statusSeatHeatingDR": "rs",
+      "statusSeatHeatingPS": "rs",
+      "operationStratificationSeatHeating": "w"
+    },
+    "de.bmw.body.steeringwheelcomfort.SteeringWheelClimate": {
+      "_optional": "the steering wheel: its heating on or off",
+      "heatingState": "rs",
+      "_methods": [
+        "requestHeating"
+      ]
+    },
+    "de.bmw.infotainment.climate.Climate2": {
+      "_optional": "the cabin temperature, for the log only",
+      "statusTemperatureInside": "rs"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "Teplo",
+      "buttons": [
+        [
+          "BTN_HEAT",
+          "Heat now"
+        ],
+        [
+          "BTN_STOP",
+          "Stop"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "auto",
+      "label": "Heat by itself when the car starts cold",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "seatsBelow",
+      "label": "Seats: heat when it is colder outside than",
+      "type": "choice",
+      "default": "5",
+      "options": [
+        [
+          "-15",
+          "-15 °C"
+        ],
+        [
+          "-10",
+          "-10 °C"
+        ],
+        [
+          "-5",
+          "-5 °C"
+        ],
+        [
+          "-3",
+          "-3 °C"
+        ],
+        [
+          "0",
+          "0 °C"
+        ],
+        [
+          "3",
+          "+3 °C"
+        ],
+        [
+          "5",
+          "+5 °C"
+        ],
+        [
+          "8",
+          "+8 °C"
+        ],
+        [
+          "10",
+          "+10 °C"
+        ],
+        [
+          "12",
+          "+12 °C"
+        ],
+        [
+          "15",
+          "+15 °C"
+        ]
+      ]
+    },
+    {
+      "key": "driver",
+      "label": "Driver seat",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "By the temperature (auto levels)"
+        ],
+        [
+          "1",
+          "Level 1"
+        ],
+        [
+          "2",
+          "Level 2"
+        ],
+        [
+          "3",
+          "Level 3"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "passenger",
+      "label": "Passenger seat",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "auto",
+          "By the temperature (auto levels)"
+        ],
+        [
+          "1",
+          "Level 1"
+        ],
+        [
+          "2",
+          "Level 2"
+        ],
+        [
+          "3",
+          "Level 3"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "l2Below",
+      "label": "Auto levels: level 2 below",
+      "type": "choice",
+      "default": "0",
+      "options": [
+        [
+          "-15",
+          "-15 °C"
+        ],
+        [
+          "-10",
+          "-10 °C"
+        ],
+        [
+          "-5",
+          "-5 °C"
+        ],
+        [
+          "-3",
+          "-3 °C"
+        ],
+        [
+          "0",
+          "0 °C"
+        ],
+        [
+          "3",
+          "+3 °C"
+        ],
+        [
+          "5",
+          "+5 °C"
+        ],
+        [
+          "8",
+          "+8 °C"
+        ],
+        [
+          "10",
+          "+10 °C"
+        ],
+        [
+          "12",
+          "+12 °C"
+        ],
+        [
+          "15",
+          "+15 °C"
+        ]
+      ]
+    },
+    {
+      "key": "l3Below",
+      "label": "Auto levels: level 3 below",
+      "type": "choice",
+      "default": "-10",
+      "options": [
+        [
+          "-15",
+          "-15 °C"
+        ],
+        [
+          "-10",
+          "-10 °C"
+        ],
+        [
+          "-5",
+          "-5 °C"
+        ],
+        [
+          "-3",
+          "-3 °C"
+        ],
+        [
+          "0",
+          "0 °C"
+        ],
+        [
+          "3",
+          "+3 °C"
+        ],
+        [
+          "5",
+          "+5 °C"
+        ],
+        [
+          "8",
+          "+8 °C"
+        ],
+        [
+          "10",
+          "+10 °C"
+        ],
+        [
+          "12",
+          "+12 °C"
+        ],
+        [
+          "15",
+          "+15 °C"
+        ]
+      ]
+    },
+    {
+      "key": "seatMin",
+      "label": "Seats at that level for",
+      "type": "choice",
+      "default": "10",
+      "options": [
+        [
+          "5",
+          "5 min"
+        ],
+        [
+          "10",
+          "10 min"
+        ],
+        [
+          "15",
+          "15 min"
+        ],
+        [
+          "20",
+          "20 min"
+        ],
+        [
+          "30",
+          "30 min"
+        ],
+        [
+          "drive",
+          "The whole drive"
+        ]
+      ]
+    },
+    {
+      "key": "seatThen",
+      "label": "Then the seats",
+      "type": "choice",
+      "default": "one",
+      "options": [
+        [
+          "one",
+          "Go down to level 1"
+        ],
+        [
+          "off",
+          "Switch off"
+        ],
+        [
+          "keep",
+          "Stay as they are"
+        ]
+      ]
+    },
+    {
+      "key": "wheel",
+      "label": "Steering wheel heating",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "wheelBelow",
+      "label": "Steering wheel: heat when it is colder outside than",
+      "type": "choice",
+      "default": "5",
+      "options": [
+        [
+          "-15",
+          "-15 °C"
+        ],
+        [
+          "-10",
+          "-10 °C"
+        ],
+        [
+          "-5",
+          "-5 °C"
+        ],
+        [
+          "-3",
+          "-3 °C"
+        ],
+        [
+          "0",
+          "0 °C"
+        ],
+        [
+          "3",
+          "+3 °C"
+        ],
+        [
+          "5",
+          "+5 °C"
+        ],
+        [
+          "8",
+          "+8 °C"
+        ],
+        [
+          "10",
+          "+10 °C"
+        ],
+        [
+          "12",
+          "+12 °C"
+        ],
+        [
+          "15",
+          "+15 °C"
+        ]
+      ]
+    },
+    {
+      "key": "wheelMin",
+      "label": "Steering wheel on for",
+      "type": "choice",
+      "default": "15",
+      "options": [
+        [
+          "5",
+          "5 min"
+        ],
+        [
+          "10",
+          "10 min"
+        ],
+        [
+          "15",
+          "15 min"
+        ],
+        [
+          "20",
+          "20 min"
+        ],
+        [
+          "30",
+          "30 min"
+        ],
+        [
+          "drive",
+          "The whole drive"
+        ]
+      ]
+    },
+    {
+      "key": "offMin",
+      "label": "Heat again after the car was off at least",
+      "type": "choice",
+      "default": "15",
+      "options": [
+        [
+          "0",
+          "Every start"
+        ],
+        [
+          "5",
+          "5 min"
+        ],
+        [
+          "15",
+          "15 min"
+        ],
+        [
+          "30",
+          "30 min"
+        ],
+        [
+          "60",
+          "1 hour"
+        ],
+        [
+          "120",
+          "2 hours"
+        ]
+      ]
+    }
+  ]
+}

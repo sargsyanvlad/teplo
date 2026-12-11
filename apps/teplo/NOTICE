@@ -1,0 +1,24 @@
+Teplo
+Unofficial hobby project, not affiliated with BMW AG. MIT (LICENSE), except as noted below.
+
+kit/
+  The MGU App Kit (runtime, platform, build tools) from https://github.com/cauliflowermossgrape/idrive7-apps,
+  MIT licensed (kit/LICENSE), taken unchanged at the commit in kit/UPSTREAM. Its GPL-3.0 parts (kit/renderd, the
+  emulator's draw engine) are not included. The font atlases in kit/runtime/fonts and kit/localization/fonts are
+  the kit's own bakes of the Ubuntu font family (Ubuntu Font Licence 1.0), Barlow and Noto Sans (SIL OFL 1.1; their
+  licence texts sit beside them).
+
+Facts, not code
+  The names of the head unit's climate interfaces, fields and method Teplo reads and asks, and their value shapes
+  (Climate.statusSeatHeatingDR / PS and operationStratificationSeatHeating with its STUFE_n / KEINE_AKTION stages,
+  SteeringWheelClimate.heatingState and requestHeating, Climate2.statusTemperatureInside) were read in the
+  MIT-licensed Start Climate app (https://github.com/arefahmad/idrive7-apps, apps/aref_startclimate); the outside
+  temperature's field and scaling and the seat status's field in the MIT-licensed eDrive app of
+  https://github.com/cauliflowermossgrape/idrive7-apps (apps/edrive). Why a G05 has separate seat modules and how
+  another app heats them over diagnostics was read in the documentation of Heating Comfort
+  (https://github.com/NamelsMissing/mgu-apps, GPL-3.0); no code of it is in this repository. The code here is
+  Teplo's own.
+
+Names
+  BMW and iDrive are trademarks of their owners and are named only to say what this app works with. Teplo shows no
+  BMW logo.
