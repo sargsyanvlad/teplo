@@ -41,7 +41,7 @@ test('the seat request: that seat\'s stage only, every other part no action (ven
     assert.strictEqual(v.oPFunctionStageSeatHeaterAICPassenger, 'STUFE_2');
     Object.keys(v).forEach((k) => {
         if (k === 'oPFunctionStageSeatHeaterAICPassenger') return;
-        if (/^oPStratification/.test(k)) return assert.strictEqual(v[k], 255, k);
+        if (/^oPStratification/.test(k)) return assert.strictEqual(v[k], 31, k + ': the distribution unchanged (31; 0.2.0 sent 255 and got no answer)');
         assert.strictEqual(v[k], 'KEINE_AKTION', k);
     });
     assert.strictEqual(Object.keys(v).length, 17);
@@ -64,8 +64,9 @@ test('the car link: watches what Teplo reads (polls what may not be notified), t
     const s = car.snapshot();
     assert.deepStrictEqual(s, { cond: 10, condAt: 5000, outside: { c: -5, at: 5000 }, cabinRaw: 97, seats: { DR: 1, PS: null }, wheel: { on: false, coded: true } });
     assert.ok(log.has(/raw ExteriorTemperature: \{"temperatureExterior":70\}/), 'raw values logged');
-    await car.send({ kind: 'seat', side: 'DR', level: 3 });
-    await car.send({ kind: 'wheel', on: true });
+    assert.strictEqual(await car.send({ kind: 'seat', side: 'DR', level: 3 }), 'taken by the climate service');
+    // the car's requestHeating answers with nothing (Dec 11 2026: 0.2.0 threw on it and called the wheel not sent)
+    assert.strictEqual(await car.send({ kind: 'wheel', on: true }), 'answered (nothing returned)');
     assert.deepStrictEqual(sig.sets.map((x) => [x.iface, x.field, x.value.oPFunctionStageSeatHeaterAICDriver]), [[C.IF.CLIMA, 'operationStratificationSeatHeating', 'STUFE_3']]);
     assert.deepStrictEqual(sig.calls, [{ iface: C.IF.WHEEL, method: 'requestHeating', params: { requestor: [0, 0, 0, 0, 0], heating: true } }]);
     await assert.rejects(car.send({ kind: 'seat', side: 'DR', level: 9 }), /not permitted/);
@@ -74,6 +75,8 @@ test('the car link: watches what Teplo reads (polls what may not be notified), t
     // a unit without the climate service: the seat request is refused with why, the rest goes on
     const none = await new C.Car({ signals: F.signals({ missing: [C.IF.CLIMA] }), log: F.log() }).watch();
     await assert.rejects(none.send({ kind: 'seat', side: 'DR', level: 1 }), /no climate service/);
+    const some = await new C.Car({ signals: F.signals({ answer: { result: 'OK' } }), log: F.log() }).watch();
+    assert.strictEqual(await some.send({ kind: 'wheel', on: false }), 'answered {"result":"OK"}', 'an answer with data is kept for the log');
 });
 
 test('in the source: car.js is the only file that writes or calls, and only the field and the method it names', () => {

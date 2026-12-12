@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Teplo demo</title>
-<meta name="claude:search" content="An interactive demo of Teplo 0.2.0, an mgu Store app for a BMW with iDrive 7 that turns on the seat and steering-wheel heating at a cold start. The app's own page and plan run in the browser beside a simulated car: outside temperature, start and switch-off, the heating buttons by hand, the app's settings, and the requests it would send.">
+<meta name="claude:search" content="An interactive demo of Teplo 0.2.1, an mgu Store app for a BMW with iDrive 7 that turns on the seat and steering-wheel heating at a cold start. The app's own page and plan run in the browser beside a simulated car: outside temperature, start and switch-off, the heating buttons by hand, the app's settings, and the requests it would send.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -87,9 +87,9 @@ input[type=range]{width:100%;accent-color:var(--warm)}
   <span class="stripe"></span>
   <h1>Teplo</h1>
   <p class="lede">Подогрев сидений и руля при холодном старте, для BMW с iDrive 7. Ниже экран iDrive: страницу
-  рисует <b>код самого приложения</b> (план <code>heat.js</code> и страница <code>page.js</code>, версия 0.2.0). Под ним
+  рисует <b>код самого приложения</b> (план <code>heat.js</code> и страница <code>page.js</code>, версия 0.2.1). Под ним
   машина-симулятор, настройки Teplo и запросы, которые он отправил бы машине. Настоящей машины здесь нет.</p>
-  <div class="chips"><span class="chip">Teplo 0.2.0</span><span class="chip warn">на машине ещё не проверено</span><span class="chip">время в демо идёт быстрее</span></div>
+  <div class="chips"><span class="chip">Teplo 0.2.1</span><span class="chip warn">на машине ещё не проверено</span><span class="chip">время в демо идёт быстрее</span></div>
 </header>
 
 <section class="band scen" aria-label="Сценарии">
@@ -159,7 +159,7 @@ input[type=range]{width:100%;accent-color:var(--warm)}
 
 <script>
 'use strict';
-const APP = {"version":"0.2.0","settings":[{"key":"auto","label":"Heat by itself when the car starts cold","type":"bool","default":false},{"key":"seatsBelow","label":"Seats: heat when it is colder outside than","type":"choice","default":"5","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"driver","label":"Driver seat","type":"choice","default":"auto","options":[["auto","By the temperature (auto levels)"],["1","Level 1"],["2","Level 2"],["3","Level 3"],["off","Off"]]},{"key":"passenger","label":"Passenger seat","type":"choice","default":"off","options":[["auto","By the temperature (auto levels)"],["1","Level 1"],["2","Level 2"],["3","Level 3"],["off","Off"]]},{"key":"l2Below","label":"Auto levels: level 2 below","type":"choice","default":"0","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"l3Below","label":"Auto levels: level 3 below","type":"choice","default":"-10","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"seatMin","label":"Seats at that level for","type":"choice","default":"10","options":[["5","5 min"],["10","10 min"],["15","15 min"],["20","20 min"],["30","30 min"],["drive","The whole drive"]]},{"key":"seatThen","label":"Then the seats","type":"choice","default":"one","options":[["one","Go down to level 1"],["off","Switch off"],["keep","Stay as they are"]]},{"key":"wheel","label":"Steering wheel heating","type":"bool","default":true},{"key":"wheelBelow","label":"Steering wheel: heat when it is colder outside than","type":"choice","default":"5","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"wheelMin","label":"Steering wheel on for","type":"choice","default":"15","options":[["5","5 min"],["10","10 min"],["15","15 min"],["20","20 min"],["30","30 min"],["drive","The whole drive"]]},{"key":"offMin","label":"Heat again after the car was off at least","type":"choice","default":"15","options":[["0","Every start"],["5","5 min"],["15","15 min"],["30","30 min"],["60","1 hour"],["120","2 hours"]]}],"buttons":[["BTN_HEAT","Heat now"],["BTN_STOP","Stop"],["BTN_LOG","Log"],["BTN_SETTINGS","Settings"]]};
+const APP = {"version":"0.2.1","settings":[{"key":"auto","label":"Heat by itself when the car starts cold","type":"bool","default":false},{"key":"seatsBelow","label":"Seats: heat when it is colder outside than","type":"choice","default":"5","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"driver","label":"Driver seat","type":"choice","default":"auto","options":[["auto","By the temperature (auto levels)"],["1","Level 1"],["2","Level 2"],["3","Level 3"],["off","Off"]]},{"key":"passenger","label":"Passenger seat","type":"choice","default":"off","options":[["auto","By the temperature (auto levels)"],["1","Level 1"],["2","Level 2"],["3","Level 3"],["off","Off"]]},{"key":"l2Below","label":"Auto levels: level 2 below","type":"choice","default":"0","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"l3Below","label":"Auto levels: level 3 below","type":"choice","default":"-10","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"seatMin","label":"Seats at that level for","type":"choice","default":"10","options":[["5","5 min"],["10","10 min"],["15","15 min"],["20","20 min"],["30","30 min"],["drive","The whole drive"]]},{"key":"seatThen","label":"Then the seats","type":"choice","default":"one","options":[["one","Go down to level 1"],["off","Switch off"],["keep","Stay as they are"]]},{"key":"wheel","label":"Steering wheel heating","type":"bool","default":true},{"key":"wheelBelow","label":"Steering wheel: heat when it is colder outside than","type":"choice","default":"5","options":[["-15","-15 °C"],["-10","-10 °C"],["-5","-5 °C"],["-3","-3 °C"],["0","0 °C"],["3","+3 °C"],["5","+5 °C"],["8","+8 °C"],["10","+10 °C"],["12","+12 °C"],["15","+15 °C"]]},{"key":"wheelMin","label":"Steering wheel on for","type":"choice","default":"15","options":[["5","5 min"],["10","10 min"],["15","15 min"],["20","20 min"],["30","30 min"],["drive","The whole drive"]]},{"key":"offMin","label":"Heat again after the car was off at least","type":"choice","default":"15","options":[["0","Every start"],["5","5 min"],["15","15 min"],["30","30 min"],["60","1 hour"],["120","2 hours"]]}],"buttons":[["BTN_HEAT","Heat now"],["BTN_STOP","Stop"],["BTN_LOG","Log"],["BTN_SETTINGS","Settings"]]};
 const THEME = {"bg":"#04060a","text":"#f4f7fb","dim":"#8a95a6"};
 const MODS = {};
 function def(name, body) {
@@ -181,7 +181,11 @@ def("./heat", function (module, exports, require) {
  * the car). Once a drive, within START_WINDOW_MS, if automatic heating is on (off by default), the car was off long
  * enough (not a short stop) and the outside temperature is known and below a threshold: each seat to its level, the
  * steering wheel on. Then every channel is watched:
- *   - the car's own status must show the request within SETTLE_MS, else it is asked once more, then left alone;
+ *   - a request is on its way until the car answers it or it fails (the kit sends one call at a time, and a call
+ *     the car does not answer holds the line 5 s): nothing more is sent to that channel meanwhile, and Heat now
+ *     leaves it as it is;
+ *   - the car's own status must show the request within SETTLE_MS of its answer, else it is asked once more, then
+ *     left alone; a request with neither an answer nor an error in FLY_MS is left too;
  *   - a change by hand ends Teplo's part in that channel (the driver's choice wins, nothing is set back);
  *   - after its time a seat goes down to level 1 (or off, or stays) and the wheel off, only while still as Teplo set it;
  *   - a channel whose status the car does not send is set once and never touched again (Teplo cannot see a change
@@ -195,7 +199,8 @@ const NAMES = { DR: 'driver seat', PS: 'passenger seat', SW: 'steering wheel' };
 const READY = 10, IGNITION = 7;
 const START_WINDOW_MS = 180000;     // after drive-ready: the outside temperature may come this late
 const FRESH_MS = 5 * 60000;         // an outside temperature older than this is not used (car.js polls it every minute)
-const SETTLE_MS = 6000;             // a request shows in the car's status within this, else it was not taken
+const SETTLE_MS = 6000;             // a request shows in the car's status within this of its answer, else it was not taken
+const FLY_MS = 30000;               // a request with neither an answer nor an error this long is left (the kit times a call out at 5 s)
 const GAP_MS = 3000;                // two requests to one channel at least this far apart
 const TRIES = 2;                    // a request not taken is sent once more, then left
 const BOOT_S = 300;                 // the head unit up less than this when the app starts: it booted with the car
@@ -267,6 +272,7 @@ class Plan {
         this.drive = null;              // { at, cause, auto, why, decided, manual }
         this.ch = {};                   // DR / PS / SW -> { want, stage, by, sentAt, tries, ok, okAt, until, minutes, done, unverified, note }
         this.writes = 0;
+        this.seq = 0;                   // the requests' ids (answered() / failed() name the one they belong to)
         this.halted = false;
         this.notes = [];                // [{ at, text }], the newest last
         this.pending = [];              // notes not yet taken by drain() (for the log)
@@ -284,10 +290,11 @@ class Plan {
 
     /**
      * One step: s = car.js snapshot(), cfg = config(). Returns { requests: [{ kind: 'seat', side, level } |
-     * { kind: 'wheel', on }], offAt: ms when the car was just seen switching off (to keep in the journal), else 0 }.
+     * { kind: 'wheel', on }], ids: each request's id (for answered() / failed()), offAt: ms when the car was just seen
+     * switching off (to keep in the journal), else 0 }.
      */
     step(now, s, cfg) {
-        const out = { requests: [], offAt: 0 };
+        const out = { requests: [], ids: [], offAt: 0 };
         const c = s.cond;
         if (c !== undefined && c !== this.cond) this._condition(now, c, cfg, out);
         if (this.halted) return out;
@@ -373,14 +380,17 @@ class Plan {
 
     /** Teplo takes a channel: want (a level, or true for the wheel), for min minutes (0: the whole drive). */
     _take(now, k, want, min, s, by) {
-        const cur = statusOf(k, s);
+        const cur = statusOf(k, s), old = this.ch[k];
+        // a request still on its way or not yet shown by the car: asked already (a second Heat now sent it twice)
+        if (old && !old.done && (old.flying || !old.ok)) return this._say(now, NAMES[k] + ': asked already, waiting for the car');
         if (k === 'SW') {
             if (s.wheel && s.wheel.coded === false) return this._say(now, 'steering wheel: its heating is not coded on this car');
             if (cur === true) return this._say(now, 'steering wheel: already on, left as it is');
         } else if (cur !== null && cur >= want) {
             return this._say(now, NAMES[k] + ': already ' + said(k, cur) + ', left as it is');
         }
-        this.ch[k] = { want: want, stage: 'on', by: by, sentAt: 0, tries: 0, ok: false, okAt: 0, until: 0, minutes: min, done: false, end: '', unverified: false, note: '' };
+        this.ch[k] = { want: want, stage: 'on', by: by, sentAt: 0, tries: 0, ok: false, okAt: 0, until: 0, minutes: min, done: false, end: '', unverified: false, note: '',
+            flying: false, id: 0 };
         this._say(now, NAMES[k] + ': ' + said(k, want) + (min ? ' for ' + min + ' min' : ' for the drive'));
         return null;
     }
@@ -395,8 +405,11 @@ class Plan {
         }
         ch.sentAt = now;
         ch.tries++;
+        ch.flying = true;
+        ch.id = ++this.seq;
         this.writes++;
         out.requests.push(k === 'SW' ? { kind: 'wheel', on: ch.want } : { kind: 'seat', side: k, level: ch.want });
+        out.ids.push(ch.id);
     }
 
     _watch(now, k, s, cfg, out) {
@@ -414,6 +427,15 @@ class Plan {
                     this._say(now, NAMES[k] + ': ' + said(k, st) + ' as asked; Teplo is done with it');
                 }
                 return null;
+            }
+            if (ch.flying) {
+                // on its way: no second request behind it (Dec 2026: a retry went 6 s after the first was queued,
+                // while it still waited behind the other seat's unanswered write)
+                if (now - ch.sentAt < FLY_MS) return null;
+                ch.flying = false;
+                ch.done = true;
+                ch.end = 'noanswer';
+                return this._say(now, NAMES[k] + ': no answer and no error in ' + FLY_MS / 1000 + ' s; left alone');
             }
             if (now - ch.sentAt < SETTLE_MS) return null;
             if (st === null) {
@@ -445,7 +467,7 @@ class Plan {
             ch.done = true;
             return this._say(now, NAMES[k] + ': ' + ch.minutes + ' min passed, left at ' + said(k, ch.want));
         }
-        Object.assign(ch, { want: want, stage: 'then', sentAt: 0, tries: 0, ok: false, until: 0 });
+        Object.assign(ch, { want: want, stage: 'then', sentAt: 0, tries: 0, ok: false, until: 0, flying: false });
         return this._say(now, NAMES[k] + ': ' + ch.minutes + ' min passed, to ' + said(k, want));
     }
 
@@ -473,7 +495,7 @@ class Plan {
             if (!ch || ch.done) return;
             const st = statusOf(k, s), on = k === 'SW' ? ch.want === true : ch.want > 0;
             if (ch.ok && st === ch.want && on) {
-                Object.assign(ch, { want: k === 'SW' ? false : 0, stage: 'off', sentAt: 0, tries: 0, ok: false, until: 0 });
+                Object.assign(ch, { want: k === 'SW' ? false : 0, stage: 'off', sentAt: 0, tries: 0, ok: false, until: 0, flying: false });
                 any = true;
             } else ch.done = true;
         });
@@ -492,11 +514,26 @@ class Plan {
         return this._say(now, on ? 'Stop all: Teplo sends nothing and leaves the heating as it is' : 'Stop all ended');
     }
 
-    /** A request that could not be sent (car.js threw): that channel is left. */
-    failed(now, k, why) {
+    /** The car answered request id (car.js resolved): the time for its status to show it runs from now. */
+    answered(now, k, id) {
         const ch = this.ch[k];
-        if (ch) { ch.done = true; ch.end = 'failed'; }
-        return this._say(now, NAMES[k] + ': not sent (' + why + '); left alone');
+        if (!ch || !ch.flying || (id !== undefined && ch.id !== id)) return;
+        ch.flying = false;
+        ch.sentAt = now;
+    }
+
+    /**
+     * Request id failed (car.js threw): not sent, or sent with no answer (the kit's 5 s timeout): that channel is
+     * left, unless the car shows it anyway. A failure of an earlier request (the channel asked anew since) is only said.
+     */
+    failed(now, k, why, id) {
+        const ch = this.ch[k], live = !!ch && ch.flying && (id === undefined || ch.id === id);
+        const silent = /timed out/i.test(String(why)), what = silent ? 'the car did not answer' : 'not sent';
+        if (!live) return this._say(now, NAMES[k] + ': an earlier request: ' + what + ' (' + why + ')');
+        ch.flying = false;
+        if (ch.ok) return this._say(now, NAMES[k] + ': ' + what + ' (' + why + '), but the car shows ' + said(k, ch.want));
+        if (!ch.done) { ch.done = true; ch.end = silent ? 'noanswer' : 'failed'; }
+        return this._say(now, NAMES[k] + ': ' + what + ' (' + why + '); left alone');
     }
 
     /** For the page. */
@@ -508,7 +545,7 @@ class Plan {
                 const ch = this.ch[k] || null;
                 return {
                     k: k, name: NAMES[k], status: statusOf(k, s), coded: k === 'SW' && s.wheel ? s.wheel.coded : null,
-                    teplo: ch ? { want: ch.want, stage: ch.stage, ok: ch.ok, done: ch.done, end: ch.end, unverified: ch.unverified, by: ch.by,
+                    teplo: ch ? { want: ch.want, stage: ch.stage, ok: ch.ok, done: ch.done, end: ch.end, unverified: ch.unverified, by: ch.by, flying: ch.flying,
                         left: ch.until && !ch.done ? Math.max(0, ch.until - now) : null } : null,
                 };
             }),
@@ -519,7 +556,7 @@ class Plan {
 
 module.exports = {
     Plan, config, levelFor, degrees, said, statusOf, isOff, canSend,
-    SIDES, CHANNELS, NAMES, READY, IGNITION, START_WINDOW_MS, FRESH_MS, SETTLE_MS, GAP_MS, TRIES, BOOT_S, MAX_WRITES,
+    SIDES, CHANNELS, NAMES, READY, IGNITION, START_WINDOW_MS, FRESH_MS, SETTLE_MS, FLY_MS, GAP_MS, TRIES, BOOT_S, MAX_WRITES,
 };
 
 });
@@ -545,7 +582,9 @@ def("./car", function (module, exports, require) {
  *
  * Asks (the one gate is permitted(); nothing else leaves the app):
  *   - a seat's level: Climate.operationStratificationSeatHeating (a field write, as iDrive's climate menu sends it):
- *     that seat's stage STUFE_0..STUFE_3, every other part KEINE_AKTION (no action), the stratification bytes 255;
+ *     that seat's stage STUFE_0..STUFE_3, every other part KEINE_AKTION (no action), the four stratification bytes
+ *     (the heat's distribution between the cushion and the backrest) 31, their "no change" (docs/SEAT_WRITE.md:
+ *     0.2.0 sent 255 there, and the car never answered);
  *   - the steering wheel on / off: SteeringWheelClimate.requestHeating({ requestor: [0, 0, 0, 0, 0], heating }).
  * Never a diagnostic request, coding, seat ventilation, the rear seats, the neck heaters or any other climate part.
  * The field and method names and the value shapes come from public MIT-licensed apps (NOTICE); none of it has been
@@ -567,6 +606,7 @@ const ZONES = ['Driver', 'Passenger', 'DriverRear', 'PassengerRear'];
 const CONDITIONS = { PARKEN_BN_NIO: 1, PARKEN_BN_IO: 2, STANDFUNKTIONEN_KUNDE_NICHT_IM_FZG: 3, WOHNEN: 5,
     PRUEFEN_ANALYSE_DIAGNOSE: 7, FAHRBEREITSCHAFT_HERSTELLEN: 8, FAHREN: 10, FAHRBEREITSCHAFT_BEENDEN: 12 };
 const RAW_LOGGED = 6;               // distinct raw values logged per signal
+const NO_DISTRIBUTION = 31;         // a stratification byte's "no change" (a 5-bit value; 255 is out of its range)
 
 /** The first value of key anywhere in v (the car wraps values in structs and lists). */
 function find(v, key, depth) {
@@ -621,7 +661,7 @@ function permitted(r) {
 /** The seat write's value: that seat's stage, every other part no action. */
 function seatValue(side, level) {
     const o = {};
-    ZONES.forEach((z) => { o['oPStratificationSeatHeaterAIC' + z] = 255; });
+    ZONES.forEach((z) => { o['oPStratificationSeatHeaterAIC' + z] = NO_DISTRIBUTION; });
     ZONES.forEach((z) => { o['oPFunctionStageSeatHeaterAIC' + z] = KA; o['oPFunctionStageSeatClimateAIC' + z] = KA; });
     o.oPFunctionStageNeckHeaterAICDriver = KA;
     o.oPFunctionStageNeckHeaterAICPassenger = KA;
@@ -639,7 +679,8 @@ function wheelValue(on) { return { requestor: [0, 0, 0, 0, 0], heating: on }; }
 function describe(r) { return r.kind === 'seat' ? (r.side === 'DR' ? 'driver' : 'passenger') + ' seat ' + STAGES[r.level] : 'steering wheel ' + (r.on ? 'on' : 'off'); }
 
 const short = (iface) => iface.split('.').pop();
-const json = (v) => { try { return JSON.stringify(v); } catch (e) { return String(v); } };
+/** Always a string: JSON.stringify gives undefined for undefined (a method that returns nothing, as requestHeating does on the car). */
+const json = (v) => { try { const s = JSON.stringify(v); return s === undefined ? String(v) : s; } catch (e) { return String(v); } };
 
 class Car {
     /** o.signals: the kit's signals module (or the bench's fake), o.log, o.now (ms clock). */
@@ -700,7 +741,7 @@ class Car {
         const p = this.px[IF.WHEEL];
         if (!p) throw new Error('no steering wheel service (' + (this.subs[IF.WHEEL] || 'not watched') + ')');
         const a = await this.sig.call(p, WHEEL_METHOD, wheelValue(r.on), 5000);
-        return 'answered ' + json(a).slice(0, 200);
+        return a === undefined ? 'answered (nothing returned)' : 'answered ' + json(a).slice(0, 200);
     }
 }
 
@@ -776,7 +817,7 @@ function teploLine(c, cfg) {
     if (!p) return { text: 'Teplo: nothing set', color: null };
     if (p.unverified) return { text: 'Teplo asked for ' + H.said(c.k, p.want) + ' (no status from the car)', color: null };
     if (p.done) {
-        const why = { hand: 'left to you (changed by hand)', refused: 'the car did not take it', failed: 'could not send it',
+        const why = { hand: 'left to you (changed by hand)', refused: 'the car did not take it', failed: 'could not send it', noanswer: 'the car did not answer',
             halt: 'stopped (Stop all)', limit: 'stopped (too many requests)' }[p.end];
         return { text: 'Teplo: ' + (why || 'done'), color: null };
     }
@@ -1155,10 +1196,12 @@ function at(ms, fn) { S.events.push({ at: S.now + ms, fn: fn }); }
 function setCond(c) { if (S.cond === c) return; S.cond = c; S.condAt = S.now; dirty = true; }
 
 /* what main.js does once a second, with the demo car in place of car.js's signals */
-function send(r) {
-    if (!C.permitted(r)) { add('req', 'не разрешено: ' + JSON.stringify(r)); alog('WARN', 'request ' + JSON.stringify(r) + ' failed: not permitted'); plan.failed(S.now, r.kind === 'wheel' ? 'SW' : r.side, 'not permitted'); return; }
+function send(r, id) {
+    const k = r.kind === 'wheel' ? 'SW' : r.side;
+    if (!C.permitted(r)) { add('req', 'не разрешено: ' + JSON.stringify(r)); alog('WARN', 'request ' + JSON.stringify(r) + ' failed: not permitted'); plan.failed(S.now, k, 'not permitted', id); return; }
     alog('INFO', 'request: ' + C.describe(r));
-    alog('INFO', 'request ' + C.describe(r) + ': ' + (r.kind === 'seat' ? 'taken by the climate service' : 'answered (the demo car)'));
+    alog('INFO', 'request ' + C.describe(r) + ': ' + (r.kind === 'seat' ? 'taken by the climate service' : 'answered (nothing returned)'));
+    plan.answered(S.now, k, id);
     const call = r.kind === 'seat'
         ? 'Climate.' + C.SEAT_FIELD + ' = ' + JSON.stringify(C.seatValue(r.side, r.level), null, 2)
         : 'SteeringWheelClimate.' + C.WHEEL_METHOD + '(' + JSON.stringify(C.wheelValue(r.on)) + ')';
@@ -1172,7 +1215,7 @@ function send(r) {
 function flush() { plan.drain().forEach((n) => { add('plan', n); alog('INFO', 'plan: ' + n); }); }
 function tick() {
     const out = plan.step(S.now, snap(), cfg());
-    out.requests.forEach(send);
+    out.requests.forEach((r, i) => send(r, out.ids[i]));
     flush();
 }
 function second(dt) {

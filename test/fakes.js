@@ -23,7 +23,7 @@ function signals(o) {
         return Promise.resolve({ iface, available: true, proxy: { iface: iface }, error: null });
     };
     s.set = (p, field, value) => { s.sets.push({ iface: p.iface, field, value }); return opt.setFails ? Promise.reject(new Error(opt.setFails)) : Promise.resolve(); };
-    s.call = (p, method, params) => { s.calls.push({ iface: p.iface, method, params }); return Promise.resolve({ ok: 1 }); };
+    s.call = (p, method, params) => { s.calls.push({ iface: p.iface, method, params }); return Promise.resolve(opt.answer); };   // the car's requestHeating returns nothing (Dec 11 2026)
     /** The car sends iface.field = value. */
     s.push = (iface, field, value) => s.handlers[iface][field](value);
     return s;
@@ -31,11 +31,12 @@ function signals(o) {
 
 /**
  * The plan in a simulated car. w.s is the snapshot; w.step(n, dt) moves the clock and steps the plan n times, the car
- * taking each request into its status (w.takes false: it does not; w.blind: it sends no status at all).
+ * answering each request at once (w.answers false: it never answers; w.fails = 'why': each request fails so) and taking
+ * it into its status (w.takes false: it does not; w.blind: it sends no status at all).
  */
 function world(o) {
     const x = o || {};
-    const w = { now: 1e12, takes: true, blind: false, sent: [] };
+    const w = { now: 1e12, takes: true, blind: false, answers: true, fails: '', sent: [], flying: [] };
     w.s = { cond: undefined, outside: null, seats: { DR: 0, PS: 0 }, wheel: { on: false, coded: true } };
     w.plan = new H.Plan({ uptimeS: x.uptimeS === undefined ? 3600 : x.uptimeS, offAt: x.offAt || 0 });
     w.cfg = H.config((k) => Object.assign({ auto: true }, x.settings || {})[k]);
@@ -49,7 +50,11 @@ function world(o) {
             reqs = reqs.concat(out.requests);
             w.sent = w.sent.concat(out.requests);
             if (out.offAt) w.offAt = out.offAt;
-            out.requests.forEach((r) => {
+            out.requests.forEach((r, j) => {
+                const k = r.kind === 'wheel' ? 'SW' : r.side, id = out.ids[j];
+                if (w.fails) return w.plan.failed(w.now, k, w.fails, id);
+                if (!w.answers) return w.flying.push({ k: k, id: id });    // w.answer() / w.fail() later
+                w.plan.answered(w.now, k, id);
                 if (!w.takes) return;
                 if (r.kind === 'seat') w.s.seats[r.side] = r.level;
                 else w.s.wheel.on = r.on;
@@ -61,6 +66,9 @@ function world(o) {
     /** The car off for min minutes (vehicle state 5), then ready (10). */
     w.drive = (offMin) => { w.s.cond = 5; w.step(1); w.now += (offMin === undefined ? 600 : offMin) * 60000; w.s.cond = 10; };
     w.notes = () => w.plan.notes.map((n) => n.text);
+    /** The car answers the oldest request still on its way (w.answers false), or it fails so (the kit's timeout). */
+    w.answer = () => { const f = w.flying.shift(); if (f) w.plan.answered(w.now, f.k, f.id); };
+    w.fail = (why) => { const f = w.flying.shift(); if (f) w.plan.failed(w.now, f.k, why, f.id); };
     return w;
 }
 

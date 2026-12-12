@@ -1,6 +1,6 @@
 # Teplo
 
-> **Status: 0.2.0, not verified on a car.** Built and tested on the bench only. The steps for the first run on the car
+> **Status: 0.2.1, not verified on a car.** Built and tested on the bench only. The steps for the first run on the car
 > are in [docs/TEST_PLAN.ru.md](docs/TEST_PLAN.ru.md).
 
 An mgu Store app for a BMW with iDrive 7 (MGU): the seats' and the steering wheel's heating by itself at a cold

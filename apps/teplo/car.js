@@ -18,7 +18,9 @@
  *
  * Asks (the one gate is permitted(); nothing else leaves the app):
  *   - a seat's level: Climate.operationStratificationSeatHeating (a field write, as iDrive's climate menu sends it):
- *     that seat's stage STUFE_0..STUFE_3, every other part KEINE_AKTION (no action), the stratification bytes 255;
+ *     that seat's stage STUFE_0..STUFE_3, every other part KEINE_AKTION (no action), the four stratification bytes
+ *     (the heat's distribution between the cushion and the backrest) 31, their "no change" (docs/SEAT_WRITE.md:
+ *     0.2.0 sent 255 there, and the car never answered);
  *   - the steering wheel on / off: SteeringWheelClimate.requestHeating({ requestor: [0, 0, 0, 0, 0], heating }).
  * Never a diagnostic request, coding, seat ventilation, the rear seats, the neck heaters or any other climate part.
  * The field and method names and the value shapes come from public MIT-licensed apps (NOTICE); none of it has been
@@ -40,6 +42,7 @@ const ZONES = ['Driver', 'Passenger', 'DriverRear', 'PassengerRear'];
 const CONDITIONS = { PARKEN_BN_NIO: 1, PARKEN_BN_IO: 2, STANDFUNKTIONEN_KUNDE_NICHT_IM_FZG: 3, WOHNEN: 5,
     PRUEFEN_ANALYSE_DIAGNOSE: 7, FAHRBEREITSCHAFT_HERSTELLEN: 8, FAHREN: 10, FAHRBEREITSCHAFT_BEENDEN: 12 };
 const RAW_LOGGED = 6;               // distinct raw values logged per signal
+const NO_DISTRIBUTION = 31;         // a stratification byte's "no change" (a 5-bit value; 255 is out of its range)
 
 /** The first value of key anywhere in v (the car wraps values in structs and lists). */
 function find(v, key, depth) {
@@ -94,7 +97,7 @@ function permitted(r) {
 /** The seat write's value: that seat's stage, every other part no action. */
 function seatValue(side, level) {
     const o = {};
-    ZONES.forEach((z) => { o['oPStratificationSeatHeaterAIC' + z] = 255; });
+    ZONES.forEach((z) => { o['oPStratificationSeatHeaterAIC' + z] = NO_DISTRIBUTION; });
     ZONES.forEach((z) => { o['oPFunctionStageSeatHeaterAIC' + z] = KA; o['oPFunctionStageSeatClimateAIC' + z] = KA; });
     o.oPFunctionStageNeckHeaterAICDriver = KA;
     o.oPFunctionStageNeckHeaterAICPassenger = KA;
@@ -112,7 +115,8 @@ function wheelValue(on) { return { requestor: [0, 0, 0, 0, 0], heating: on }; }
 function describe(r) { return r.kind === 'seat' ? (r.side === 'DR' ? 'driver' : 'passenger') + ' seat ' + STAGES[r.level] : 'steering wheel ' + (r.on ? 'on' : 'off'); }
 
 const short = (iface) => iface.split('.').pop();
-const json = (v) => { try { return JSON.stringify(v); } catch (e) { return String(v); } };
+/** Always a string: JSON.stringify gives undefined for undefined (a method that returns nothing, as requestHeating does on the car). */
+const json = (v) => { try { const s = JSON.stringify(v); return s === undefined ? String(v) : s; } catch (e) { return String(v); } };
 
 class Car {
     /** o.signals: the kit's signals module (or the bench's fake), o.log, o.now (ms clock). */
@@ -173,7 +177,7 @@ class Car {
         const p = this.px[IF.WHEEL];
         if (!p) throw new Error('no steering wheel service (' + (this.subs[IF.WHEEL] || 'not watched') + ')');
         const a = await this.sig.call(p, WHEEL_METHOD, wheelValue(r.on), 5000);
-        return 'answered ' + json(a).slice(0, 200);
+        return a === undefined ? 'answered (nothing returned)' : 'answered ' + json(a).slice(0, 200);
     }
 }
 

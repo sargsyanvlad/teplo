@@ -17,9 +17,17 @@ write) for a seat's level and `SteeringWheelClimate.requestHeating` (a method) f
 shapes come from public MIT apps (NOTICE); **none of it has been seen on this car yet**.
 
 ## Honest status
-Built and tested on the bench only (the plan in a simulated car, the car link with a fake signals module, the kit's
+Built and tested on the bench (the plan in a simulated car, the car link with a fake signals module, the kit's
 build with a stub SDK and its stub head unit). Never write "works" about the car: "passes on the bench", or exactly
-what the car showed.
+what the car showed. The owner's car is a **G05** (X5, 2019, iDrive 7): use G05 facts (its front seats have their own
+seat modules, SMFA and SMBF), not a G21's.
+- What has run on the car: 0.2.0, Dec 11 2026 (one photo of the page): the page drew; the seat write timed out
+  three times with no answer and the seats stayed off; `requestHeating` answered with nothing (0.2.0 threw on that:
+  fixed in 0.2.1); the car showed the wheel off. Dec 12 2026 (photos of the page and the Log page): the passenger
+  seat's write again unanswered twice, the second the plan's own retry while the first still waited (the kit sends one
+  call at a time; fixed in 0.2.1: no retry while a request is on its way). STATUS.md has the lines.
+- The seat write: `docs/SEAT_WRITE.md` (what public projects show of it, the routes, what needs the owner's say-so).
+  Its stratification bytes are 31 ("no change") since 0.2.1; 0.2.0's 255 was never answered.
 
 ## Hard rules (do not relax without the owner's say-so)
 - **Two requests only**, through `car.js` `permitted()`, the one gate: a front seat's level 0..3

@@ -20,8 +20,11 @@ Facts, not code
   temperature's field and scaling and the seat status's field in the MIT-licensed eDrive app of
   https://github.com/cauliflowermossgrape/idrive7-apps (apps/edrive). Why a G05 has separate seat modules and how
   another app heats them over diagnostics was read in the documentation of Heating Comfort
-  (https://github.com/NamelsMissing/mgu-apps, GPL-3.0); no code of it is in this repository. The code here is
-  Teplo's own.
+  (https://github.com/NamelsMissing/mgu-apps, GPL-3.0); no code of it is in this repository. That the four
+  stratification bytes of the seat write take 31 for "no change", and that this write and requestHeating switched a
+  G82's seat and wheel, was read in the notes of IterioDev's seats.js (https://github.com/IterioDev/car-apps, no open
+  licence) and the MIT-licensed remote-telemetry-bridge of https://github.com/alexp50/bmw-apps; no code of either is
+  in this repository (docs/SEAT_WRITE.md). The code here is Teplo's own.
 
 Names
   BMW and iDrive are trademarks of their owners and are named only to say what this app works with. Teplo shows no

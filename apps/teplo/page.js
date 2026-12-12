@@ -65,7 +65,7 @@ function teploLine(c, cfg) {
     if (!p) return { text: 'Teplo: nothing set', color: null };
     if (p.unverified) return { text: 'Teplo asked for ' + H.said(c.k, p.want) + ' (no status from the car)', color: null };
     if (p.done) {
-        const why = { hand: 'left to you (changed by hand)', refused: 'the car did not take it', failed: 'could not send it',
+        const why = { hand: 'left to you (changed by hand)', refused: 'the car did not take it', failed: 'could not send it', noanswer: 'the car did not answer',
             halt: 'stopped (Stop all)', limit: 'stopped (too many requests)' }[p.end];
         return { text: 'Teplo: ' + (why || 'done'), color: null };
     }

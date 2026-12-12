@@ -10,7 +10,11 @@
  * the car). Once a drive, within START_WINDOW_MS, if automatic heating is on (off by default), the car was off long
  * enough (not a short stop) and the outside temperature is known and below a threshold: each seat to its level, the
  * steering wheel on. Then every channel is watched:
- *   - the car's own status must show the request within SETTLE_MS, else it is asked once more, then left alone;
+ *   - a request is on its way until the car answers it or it fails (the kit sends one call at a time, and a call
+ *     the car does not answer holds the line 5 s): nothing more is sent to that channel meanwhile, and Heat now
+ *     leaves it as it is;
+ *   - the car's own status must show the request within SETTLE_MS of its answer, else it is asked once more, then
+ *     left alone; a request with neither an answer nor an error in FLY_MS is left too;
  *   - a change by hand ends Teplo's part in that channel (the driver's choice wins, nothing is set back);
  *   - after its time a seat goes down to level 1 (or off, or stays) and the wheel off, only while still as Teplo set it;
  *   - a channel whose status the car does not send is set once and never touched again (Teplo cannot see a change
@@ -24,7 +28,8 @@ const NAMES = { DR: 'driver seat', PS: 'passenger seat', SW: 'steering wheel' };
 const READY = 10, IGNITION = 7;
 const START_WINDOW_MS = 180000;     // after drive-ready: the outside temperature may come this late
 const FRESH_MS = 5 * 60000;         // an outside temperature older than this is not used (car.js polls it every minute)
-const SETTLE_MS = 6000;             // a request shows in the car's status within this, else it was not taken
+const SETTLE_MS = 6000;             // a request shows in the car's status within this of its answer, else it was not taken
+const FLY_MS = 30000;               // a request with neither an answer nor an error this long is left (the kit times a call out at 5 s)
 const GAP_MS = 3000;                // two requests to one channel at least this far apart
 const TRIES = 2;                    // a request not taken is sent once more, then left
 const BOOT_S = 300;                 // the head unit up less than this when the app starts: it booted with the car
@@ -96,6 +101,7 @@ class Plan {
         this.drive = null;              // { at, cause, auto, why, decided, manual }
         this.ch = {};                   // DR / PS / SW -> { want, stage, by, sentAt, tries, ok, okAt, until, minutes, done, unverified, note }
         this.writes = 0;
+        this.seq = 0;                   // the requests' ids (answered() / failed() name the one they belong to)
         this.halted = false;
         this.notes = [];                // [{ at, text }], the newest last
         this.pending = [];              // notes not yet taken by drain() (for the log)
@@ -113,10 +119,11 @@ class Plan {
 
     /**
      * One step: s = car.js snapshot(), cfg = config(). Returns { requests: [{ kind: 'seat', side, level } |
-     * { kind: 'wheel', on }], offAt: ms when the car was just seen switching off (to keep in the journal), else 0 }.
+     * { kind: 'wheel', on }], ids: each request's id (for answered() / failed()), offAt: ms when the car was just seen
+     * switching off (to keep in the journal), else 0 }.
      */
     step(now, s, cfg) {
-        const out = { requests: [], offAt: 0 };
+        const out = { requests: [], ids: [], offAt: 0 };
         const c = s.cond;
         if (c !== undefined && c !== this.cond) this._condition(now, c, cfg, out);
         if (this.halted) return out;
@@ -202,14 +209,17 @@ class Plan {
 
     /** Teplo takes a channel: want (a level, or true for the wheel), for min minutes (0: the whole drive). */
     _take(now, k, want, min, s, by) {
-        const cur = statusOf(k, s);
+        const cur = statusOf(k, s), old = this.ch[k];
+        // a request still on its way or not yet shown by the car: asked already (a second Heat now sent it twice)
+        if (old && !old.done && (old.flying || !old.ok)) return this._say(now, NAMES[k] + ': asked already, waiting for the car');
         if (k === 'SW') {
             if (s.wheel && s.wheel.coded === false) return this._say(now, 'steering wheel: its heating is not coded on this car');
             if (cur === true) return this._say(now, 'steering wheel: already on, left as it is');
         } else if (cur !== null && cur >= want) {
             return this._say(now, NAMES[k] + ': already ' + said(k, cur) + ', left as it is');
         }
-        this.ch[k] = { want: want, stage: 'on', by: by, sentAt: 0, tries: 0, ok: false, okAt: 0, until: 0, minutes: min, done: false, end: '', unverified: false, note: '' };
+        this.ch[k] = { want: want, stage: 'on', by: by, sentAt: 0, tries: 0, ok: false, okAt: 0, until: 0, minutes: min, done: false, end: '', unverified: false, note: '',
+            flying: false, id: 0 };
         this._say(now, NAMES[k] + ': ' + said(k, want) + (min ? ' for ' + min + ' min' : ' for the drive'));
         return null;
     }
@@ -224,8 +234,11 @@ class Plan {
         }
         ch.sentAt = now;
         ch.tries++;
+        ch.flying = true;
+        ch.id = ++this.seq;
         this.writes++;
         out.requests.push(k === 'SW' ? { kind: 'wheel', on: ch.want } : { kind: 'seat', side: k, level: ch.want });
+        out.ids.push(ch.id);
     }
 
     _watch(now, k, s, cfg, out) {
@@ -243,6 +256,15 @@ class Plan {
                     this._say(now, NAMES[k] + ': ' + said(k, st) + ' as asked; Teplo is done with it');
                 }
                 return null;
+            }
+            if (ch.flying) {
+                // on its way: no second request behind it (Dec 2026: a retry went 6 s after the first was queued,
+                // while it still waited behind the other seat's unanswered write)
+                if (now - ch.sentAt < FLY_MS) return null;
+                ch.flying = false;
+                ch.done = true;
+                ch.end = 'noanswer';
+                return this._say(now, NAMES[k] + ': no answer and no error in ' + FLY_MS / 1000 + ' s; left alone');
             }
             if (now - ch.sentAt < SETTLE_MS) return null;
             if (st === null) {
@@ -274,7 +296,7 @@ class Plan {
             ch.done = true;
             return this._say(now, NAMES[k] + ': ' + ch.minutes + ' min passed, left at ' + said(k, ch.want));
         }
-        Object.assign(ch, { want: want, stage: 'then', sentAt: 0, tries: 0, ok: false, until: 0 });
+        Object.assign(ch, { want: want, stage: 'then', sentAt: 0, tries: 0, ok: false, until: 0, flying: false });
         return this._say(now, NAMES[k] + ': ' + ch.minutes + ' min passed, to ' + said(k, want));
     }
 
@@ -302,7 +324,7 @@ class Plan {
             if (!ch || ch.done) return;
             const st = statusOf(k, s), on = k === 'SW' ? ch.want === true : ch.want > 0;
             if (ch.ok && st === ch.want && on) {
-                Object.assign(ch, { want: k === 'SW' ? false : 0, stage: 'off', sentAt: 0, tries: 0, ok: false, until: 0 });
+                Object.assign(ch, { want: k === 'SW' ? false : 0, stage: 'off', sentAt: 0, tries: 0, ok: false, until: 0, flying: false });
                 any = true;
             } else ch.done = true;
         });
@@ -321,11 +343,26 @@ class Plan {
         return this._say(now, on ? 'Stop all: Teplo sends nothing and leaves the heating as it is' : 'Stop all ended');
     }
 
-    /** A request that could not be sent (car.js threw): that channel is left. */
-    failed(now, k, why) {
+    /** The car answered request id (car.js resolved): the time for its status to show it runs from now. */
+    answered(now, k, id) {
         const ch = this.ch[k];
-        if (ch) { ch.done = true; ch.end = 'failed'; }
-        return this._say(now, NAMES[k] + ': not sent (' + why + '); left alone');
+        if (!ch || !ch.flying || (id !== undefined && ch.id !== id)) return;
+        ch.flying = false;
+        ch.sentAt = now;
+    }
+
+    /**
+     * Request id failed (car.js threw): not sent, or sent with no answer (the kit's 5 s timeout): that channel is
+     * left, unless the car shows it anyway. A failure of an earlier request (the channel asked anew since) is only said.
+     */
+    failed(now, k, why, id) {
+        const ch = this.ch[k], live = !!ch && ch.flying && (id === undefined || ch.id === id);
+        const silent = /timed out/i.test(String(why)), what = silent ? 'the car did not answer' : 'not sent';
+        if (!live) return this._say(now, NAMES[k] + ': an earlier request: ' + what + ' (' + why + ')');
+        ch.flying = false;
+        if (ch.ok) return this._say(now, NAMES[k] + ': ' + what + ' (' + why + '), but the car shows ' + said(k, ch.want));
+        if (!ch.done) { ch.done = true; ch.end = silent ? 'noanswer' : 'failed'; }
+        return this._say(now, NAMES[k] + ': ' + what + ' (' + why + '); left alone');
     }
 
     /** For the page. */
@@ -337,7 +374,7 @@ class Plan {
                 const ch = this.ch[k] || null;
                 return {
                     k: k, name: NAMES[k], status: statusOf(k, s), coded: k === 'SW' && s.wheel ? s.wheel.coded : null,
-                    teplo: ch ? { want: ch.want, stage: ch.stage, ok: ch.ok, done: ch.done, end: ch.end, unverified: ch.unverified, by: ch.by,
+                    teplo: ch ? { want: ch.want, stage: ch.stage, ok: ch.ok, done: ch.done, end: ch.end, unverified: ch.unverified, by: ch.by, flying: ch.flying,
                         left: ch.until && !ch.done ? Math.max(0, ch.until - now) : null } : null,
                 };
             }),
@@ -348,5 +385,5 @@ class Plan {
 
 module.exports = {
     Plan, config, levelFor, degrees, said, statusOf, isOff, canSend,
-    SIDES, CHANNELS, NAMES, READY, IGNITION, START_WINDOW_MS, FRESH_MS, SETTLE_MS, GAP_MS, TRIES, BOOT_S, MAX_WRITES,
+    SIDES, CHANNELS, NAMES, READY, IGNITION, START_WINDOW_MS, FRESH_MS, SETTLE_MS, FLY_MS, GAP_MS, TRIES, BOOT_S, MAX_WRITES,
 };
