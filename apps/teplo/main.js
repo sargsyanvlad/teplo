@@ -49,12 +49,18 @@ async function core(bg) {
     const kick = () => listeners.forEach((fn) => { try { fn(); } catch (e) { /* a page gone */ } });
     const keyOf = (r) => (r.kind === 'wheel' ? 'SW' : r.side);
 
-    function send(r) {
+    /** Sends request r (id: the plan's, so its answer or failure goes back to the request it belongs to). */
+    function send(r, id) {
         log.info('request: ' + describe(r));
-        car.send(r).then((m) => log.info('request ' + describe(r) + ': ' + m), (e) => {
+        car.send(r).then((m) => {
+            log.info('request ' + describe(r) + ': ' + m);
+            plan.answered(Date.now(), keyOf(r), id);
+            flush();
+            kick();
+        }, (e) => {
             const why = String(e && e.message || e);
             log.warn('request ' + describe(r) + ' failed: ' + why);
-            plan.failed(Date.now(), keyOf(r), why);
+            plan.failed(Date.now(), keyOf(r), why, id);
             flush();
         });
     }
@@ -66,7 +72,7 @@ async function core(bg) {
     function tick() {
         const out = plan.step(Date.now(), car.snapshot(), cfg());
         if (out.offAt) journal.set('offAt', out.offAt);
-        out.requests.forEach(send);
+        out.requests.forEach((r, i) => send(r, out.ids[i]));
         flush();
         if (out.requests.length) kick();
     }

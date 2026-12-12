@@ -268,10 +268,12 @@ function at(ms, fn) { S.events.push({ at: S.now + ms, fn: fn }); }
 function setCond(c) { if (S.cond === c) return; S.cond = c; S.condAt = S.now; dirty = true; }
 
 /* what main.js does once a second, with the demo car in place of car.js's signals */
-function send(r) {
-    if (!C.permitted(r)) { add('req', 'не разрешено: ' + JSON.stringify(r)); alog('WARN', 'request ' + JSON.stringify(r) + ' failed: not permitted'); plan.failed(S.now, r.kind === 'wheel' ? 'SW' : r.side, 'not permitted'); return; }
+function send(r, id) {
+    const k = r.kind === 'wheel' ? 'SW' : r.side;
+    if (!C.permitted(r)) { add('req', 'не разрешено: ' + JSON.stringify(r)); alog('WARN', 'request ' + JSON.stringify(r) + ' failed: not permitted'); plan.failed(S.now, k, 'not permitted', id); return; }
     alog('INFO', 'request: ' + C.describe(r));
-    alog('INFO', 'request ' + C.describe(r) + ': ' + (r.kind === 'seat' ? 'taken by the climate service' : 'answered (the demo car)'));
+    alog('INFO', 'request ' + C.describe(r) + ': ' + (r.kind === 'seat' ? 'taken by the climate service' : 'answered (nothing returned)'));
+    plan.answered(S.now, k, id);
     const call = r.kind === 'seat'
         ? 'Climate.' + C.SEAT_FIELD + ' = ' + JSON.stringify(C.seatValue(r.side, r.level), null, 2)
         : 'SteeringWheelClimate.' + C.WHEEL_METHOD + '(' + JSON.stringify(C.wheelValue(r.on)) + ')';
@@ -285,7 +287,7 @@ function send(r) {
 function flush() { plan.drain().forEach((n) => { add('plan', n); alog('INFO', 'plan: ' + n); }); }
 function tick() {
     const out = plan.step(S.now, snap(), cfg());
-    out.requests.forEach(send);
+    out.requests.forEach((r, i) => send(r, out.ids[i]));
     flush();
 }
 function second(dt) {

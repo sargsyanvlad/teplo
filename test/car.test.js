@@ -41,7 +41,7 @@ test('the seat request: that seat\'s stage only, every other part no action (ven
     assert.strictEqual(v.oPFunctionStageSeatHeaterAICPassenger, 'STUFE_2');
     Object.keys(v).forEach((k) => {
         if (k === 'oPFunctionStageSeatHeaterAICPassenger') return;
-        if (/^oPStratification/.test(k)) return assert.strictEqual(v[k], 255, k);
+        if (/^oPStratification/.test(k)) return assert.strictEqual(v[k], 31, k + ': the distribution unchanged (31; 0.2.0 sent 255 and got no answer)');
         assert.strictEqual(v[k], 'KEINE_AKTION', k);
     });
     assert.strictEqual(Object.keys(v).length, 17);

@@ -292,5 +292,64 @@ test('the view: what the car says, Teplo\'s part with its minutes left, the last
     assert.ok(v.notes.length >= 3 && v.notes.length <= 6);
 });
 
+const TIMEOUT = 'method call set:operationStratificationSeatHeating() with session 2694(0xa86) timed out after 5000ms';
+
+test('a request on its way: no second one behind it, Heat now leaves it, the car\'s silence ends it (the car, Dec 2026)', () => {
+    // 0.2.0 on the car: the kit sends one call at a time and the seats' writes got no answer (5 s each); the passenger
+    // seat's write waited behind the driver's, and the plan asked for it again 6 s after it was queued
+    const w = F.world({ settings: { auto: false, driver: '1', passenger: '1', wheel: false } });
+    w.drive(); w.step(1);
+    w.answers = false;
+    w.plan.heatNow(w.now, w.s, w.cfg);
+    assert.deepStrictEqual(w.step(1), [seat('DR', 1), seat('PS', 1)]);
+    assert.deepStrictEqual(w.step(12), [], 'no second request while both are on their way');
+    assert.strictEqual(w.plan.view(w.now, w.s).channels[1].teplo.flying, true);
+    w.plan.heatNow(w.now, w.s, w.cfg);
+    assert.deepStrictEqual(w.step(1), [], 'Heat now again: nothing sent twice');
+    has(w, /^passenger seat: asked already, waiting for the car$/);
+    w.fail(TIMEOUT);
+    w.fail(TIMEOUT.replace('2694(0xa86)', '2698(0xa8a)'));
+    assert.deepStrictEqual(w.step(20), [], 'no answer: left alone');
+    has(w, /^driver seat: the car did not answer \(method call set:operationStratificationSeatHeating\(\) with session 2694\(0xa86\) timed out after 5000ms\); left alone$/);
+    const ch = w.plan.view(w.now, w.s).channels;
+    assert.deepStrictEqual([ch[0].teplo.end, ch[1].teplo.end], ['noanswer', 'noanswer']);
+    assert.strictEqual(w.sent.length, 2, 'two requests in all');
+});
+
+test('the time for the car to show a request runs from its answer; neither an answer nor an error in 30 s: left', () => {
+    const w = F.world({ settings: { auto: false, driver: '2', passenger: 'off', wheel: false } });
+    w.drive(); w.step(1);
+    w.answers = false; w.takes = false;
+    w.plan.heatNow(w.now, w.s, w.cfg);
+    assert.deepStrictEqual(w.step(1), [seat('DR', 2)]);
+    w.step(9);                                                  // queued behind other calls
+    w.answer();
+    assert.deepStrictEqual(w.step(5), [], 'within ' + H.SETTLE_MS + ' ms of the answer: not asked again');
+    assert.deepStrictEqual(w.step(1), [seat('DR', 2)], 'not shown ' + H.SETTLE_MS + ' ms after the answer: asked once more');
+    assert.deepStrictEqual(w.step(H.FLY_MS / 1000 - 1), [], 'on its way');
+    assert.deepStrictEqual(w.step(2), []);
+    has(w, /^driver seat: no answer and no error in 30 s; left alone$/);
+    assert.strictEqual(w.plan.view(w.now, w.s).channels[0].teplo.end, 'noanswer');
+});
+
+test('a failure ends only its own request; the car showing it anyway wins over the error', () => {
+    const w = F.world({ settings: { auto: false, driver: '2', passenger: 'off', wheel: false } });
+    w.drive(); w.step(1);
+    w.answers = false; w.takes = false;
+    w.plan.heatNow(w.now, w.s, w.cfg);
+    w.step(1);
+    w.plan.failed(w.now, 'DR', TIMEOUT, 999);
+    has(w, /^driver seat: an earlier request: the car did not answer/);
+    assert.strictEqual(w.plan.view(w.now, w.s).channels[0].teplo.done, false, 'not this request\'s failure');
+    w.s.seats.DR = 2;
+    w.step(1);
+    w.fail(TIMEOUT);
+    has(w, /^driver seat: the car did not answer \(.*\), but the car shows level 2$/);
+    const p = w.plan.view(w.now, w.s).channels[0].teplo;
+    assert.ok(p.ok && !p.done && !p.flying, JSON.stringify(p));
+    w.plan.failed(w.now, 'DR', 'no climate service (interface not found)');
+    has(w, /^driver seat: an earlier request: not sent \(no climate service/);
+});
+
 module.exports = () => run('heat');
 if (require.main === module) module.exports().then((f) => process.exit(f ? 1 : 0));
